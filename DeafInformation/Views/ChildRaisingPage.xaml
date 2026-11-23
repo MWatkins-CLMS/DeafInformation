@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="DeafInformation.Views.ChildRaisingPage"
+             Title="ChildRaisingPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models">
+        
+    <VerticalStackLayout>
+        <Label 
+            Text="Welcome to .NET MAUI!"
+            VerticalOptions="Center" 
+            HorizontalOptions="Center" />
+        <Label Text="難聴者子供の子育てサポート"/>
+        <Label Text="コミュニ地の意見"/>
+        <Label Text="個人のロコミ・Deaf-friendliness"/>
+        <Label Text="保育園（ほいくえん）・病院・学校"/>
+    </VerticalStackLayout>
+</ContentPage>

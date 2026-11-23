@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             x:DataType="models:Entry"
+             x:Class="DeafInformation.Views.EntryPage"
+             Title="ようこそ！">
+    
+    <VerticalStackLayout>
+        <Label Text="何を知りたいですか？"
+               VerticalOptions="Start" 
+               HorizontalOptions="Center" />
+        <Label Text="近いカテゴリーを1つ選んでください"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width=".3*"/>
+                <ColumnDefinition Width=".3*"/>
+                <ColumnDefinition Width=".3*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="50"/>
+                <RowDefinition Height="50"/>
+                <RowDefinition Height="50"/>
+            </Grid.RowDefinitions>
+
+
+            <Button Text="子育て・教育" Clicked="GoToChild" Grid.Column="0" Grid.Row="0"/>
+            <Button Text="福祉・医療" Clicked="GoToMed" Grid.Column="1" Grid.Row="0"/>
+            <Button Text="仕事・キャリア" Clicked="GoToCareer" Grid.Column="2" Grid.Row="0"/>
+            <Button Text="イベント・体験" Clicked="GoToEvent" Grid.Column="0" Grid.Row="1"/>
+            <Button Text="学び" Clicked="GoToKnow" Grid.Column="1" Grid.Row="1"/>
+            <Button Text="ニュース" Clicked="GoToNews" Grid.Column="2" Grid.Row="1"/>
+        </Grid>
+
+        <Label Text="決められない場合"/>
+        <Label Text="近いものを1つ選んでください"
+               VerticalOptions="Start"
+               HorizontalOptions="Center"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width=".5*"/>
+                <ColumnDefinition Width=".5*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="50"/>
+                <RowDefinition Height="50"/>
+            </Grid.RowDefinitions>
+            <Button Text="知りたい" Clicked="GoToKnow" Grid.Column="0" Grid.Row="0"/>
+            <Button Text="探している" Clicked="GoToMap" Grid.Column="1" Grid.Row="0"/>
+            <Button Text="やってみたい" Clicked="GoToTrial" Grid.Column="0" Grid.Row="1"/>
+            <Button Text="困っている" Clicked="GoToTrouble" Grid.Column="1" Grid.Row="1"/>
+            <!--<Button Text="次へ　　→"  Clicked="GoToHome"/>-->
+        </Grid>
+    </VerticalStackLayout>
+</ContentPage>

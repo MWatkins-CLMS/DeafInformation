@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             x:DataType="models:Entry"
+             x:Class="DeafInformation.Views.MedicinePage"
+             Title="MedicinePage">
+
+    <CollectionView SelectionMode="Single" x:Name="MedicineLists" EmptyView="No Data Available">
+        <CollectionView.Header>
+            <VerticalStackLayout BackgroundColor="Blue" Padding="5">
+                <Label Text="Doctors" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+            </VerticalStackLayout>
+        </CollectionView.Header>
+        <CollectionView.Footer>
+            <VerticalStackLayout Background="Blue" Padding="5">
+                <Label Text="Return to home" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+            </VerticalStackLayout>
+        </CollectionView.Footer>
+        <CollectionView.ItemTemplate>
+            <DataTemplate>
+                <Border Margin="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width=".2*"/>
+                            <ColumnDefinition Width=".8*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- <Image So  urce="{Binding StoreLogo}" Grid.Column="0" Grid.Row="0"/> -->
+                        <VerticalStackLayout Grid.Column="1" Grid.Row="0" VerticalOptions="Start">
+                            <Label Text="{Binding StoreName}" FontSize="Medium" FontAttributes="Bold"/>
+                            <Label Text="{Binding DoctorName}" FontSize="Medium" FontAttributes="Italic"/>
+                            <Label Text="{Binding Location}"/>
+                            <Label Text="{Binding Reviews}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+    
+</ContentPage>
