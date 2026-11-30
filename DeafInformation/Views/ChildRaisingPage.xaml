@@ -4,15 +4,24 @@
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models">
-        
+
     <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-        <Label Text="難聴者子供の子育てサポート"/>
-        <Label Text="コミュニ地の意見"/>
-        <Label Text="個人のロコミ・Deaf-friendliness"/>
-        <Label Text="保育園（ほいくえん）・病院・学校"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="100"/>
+            </Grid.RowDefinitions>
+            
+            <Button Text="難聴者子供の子育てサポート" Grid.Column="0" Margin="10"/>
+            <Button Text="コミュニ地の意見" Grid.Column="1" Margin="10"/>
+            <Button Text="個人のロコミ・Deaf-friendliness" Grid.Column="2" Margin="10"/>
+            <Button Text="保育園（ほいくえん）・病院・学校" Grid.Column="3" Margin="10"/>
+        </Grid>
     </VerticalStackLayout>
 </ContentPage>

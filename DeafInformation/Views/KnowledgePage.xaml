@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models"
              Title="知りたい">
-    
+
     <VerticalStackLayout>
         <Label Text="何を知りたいですか？"/>
         
@@ -18,12 +18,12 @@
                 <RowDefinition Height="50"/>
                 <RowDefinition Height="50"/>
             </Grid.RowDefinitions>
-            <Button Text="福祉" Grid.Column="0" Grid.Row="0" Clicked="GoToGov"/> <!--Supposed to go to welfare instead of government-->
+            <Button Text="福祉" Grid.Column="0" Grid.Row="0" Clicked="GoToGov"/>
+            <!--Supposed to go to welfare instead of government-->
             <Button Text="医療" Grid.Column="1" Grid.Row="0" Clicked="GoToMed"/>
-            <Button Text="学び" Grid.Column="0" Grid.Row="1" Clicked="GoToTrial"/> <!--Supposed to go to education instead of experience-->
+            <Button Text="学び" Grid.Column="0" Grid.Row="1" Clicked="GoToTrial"/>
+            <!--Supposed to go to education instead of experience-->
             <Button Text="子育て" Grid.Column="1" Grid.Row="1" Clicked="GoToChild"/>
         </Grid>
-        
-        
     </VerticalStackLayout>
 </ContentPage>

@@ -3,54 +3,70 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models"
              x:DataType="models:Entry"
-             x:Class="DeafInformation.Views.EntryPage"
-             Title="ようこそ！">
-    
+             x:Class="DeafInformation.Views.EntryPage">
+
     <VerticalStackLayout>
-        <Label Text="何を知りたいですか？"
-               VerticalOptions="Start" 
-               HorizontalOptions="Center" />
-        <Label Text="近いカテゴリーを1つ選んでください"/>
-
-        <Grid>
+        <Grid Margin="20">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width=".3*"/>
-                <ColumnDefinition Width=".3*"/>
-                <ColumnDefinition Width=".3*"/>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="50"/>
-                <RowDefinition Height="50"/>
-                <RowDefinition Height="50"/>
+                <RowDefinition Height="25"/>
+                <RowDefinition Height="35"/>
+                <RowDefinition Height="100"/>
+                <RowDefinition Height="100"/>
             </Grid.RowDefinitions>
+            
+            <Label Text="何を知りたいですか？"
+                   VerticalOptions="Start" 
+                   HorizontalOptions="Center" 
+                   Grid.ColumnSpan="3"
+                   Grid.Row="0"/>
+            
+            <Label Text="近いカテゴリーを1つ選んでください"
+                   HorizontalOptions="Center" 
+                   VerticalOptions="Start" 
+                   Grid.ColumnSpan="3"
+                   Grid.Row="1"/>
 
-
-            <Button Text="子育て・教育" Clicked="GoToChild" Grid.Column="0" Grid.Row="0"/>
-            <Button Text="福祉・医療" Clicked="GoToMed" Grid.Column="1" Grid.Row="0"/>
-            <Button Text="仕事・キャリア" Clicked="GoToCareer" Grid.Column="2" Grid.Row="0"/>
-            <Button Text="イベント・体験" Clicked="GoToEvent" Grid.Column="0" Grid.Row="1"/>
-            <Button Text="学び" Clicked="GoToKnow" Grid.Column="1" Grid.Row="1"/>
-            <Button Text="ニュース" Clicked="GoToNews" Grid.Column="2" Grid.Row="1"/>
+            <Button Text="子育て・教育" Clicked="GoToChild"      Grid.Column="0" Grid.Row="2" Margin="20"/>
+            <Button Text="福祉・医療" Clicked="GoToMed"          Grid.Column="1" Grid.Row="2" Margin="20"/>
+            <Button Text="仕事・キャリア" Clicked="GoToCareer"   Grid.Column="2" Grid.Row="2" Margin="20"/>
+            <Button Text="イベント・体験" Clicked="GoToEvent"    Grid.Column="0" Grid.Row="4" Margin="20"/>
+            <Button Text="学び" Clicked="GoToKnow"              Grid.Column="1" Grid.Row="4" Margin="20"/>
+            <Button Text="ニュース" Clicked="GoToNews"          Grid.Column="2" Grid.Row="4" Margin="20"/>
         </Grid>
-
-        <Label Text="決められない場合"/>
-        <Label Text="近いものを1つ選んでください"
-               VerticalOptions="Start"
-               HorizontalOptions="Center"/>
+        
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width=".5*"/>
-                <ColumnDefinition Width=".5*"/>
+                <ColumnDefinition Width="475"/>
+                <ColumnDefinition Width="475"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="50"/>
-                <RowDefinition Height="50"/>
+                <RowDefinition Height="25"/>
+                <RowDefinition Height="35"/>
+                <RowDefinition Height="100"/>
+                <RowDefinition Height="100"/>
             </Grid.RowDefinitions>
-            <Button Text="知りたい" Clicked="GoToKnow" Grid.Column="0" Grid.Row="0"/>
-            <Button Text="探している" Clicked="GoToMap" Grid.Column="1" Grid.Row="0"/>
-            <Button Text="やってみたい" Clicked="GoToTrial" Grid.Column="0" Grid.Row="1"/>
-            <Button Text="困っている" Clicked="GoToTrouble" Grid.Column="1" Grid.Row="1"/>
-            <!--<Button Text="次へ　　→"  Clicked="GoToHome"/>-->
+            
+            <Label Text="決められない場合"
+                   VerticalOptions="Start"
+                   HorizontalOptions="Center"
+                   Grid.ColumnSpan="2"
+                   Grid.Row="0"/>
+
+            <Label Text="近いものを1つ選んでください"
+                   VerticalOptions="Start"
+                   HorizontalOptions="Center"
+                   Grid.ColumnSpan="2"
+                   Grid.Row="1"/>
+
+            <Button Text="知りたい" Clicked="GoToKnow" Grid.Column="0" Grid.Row="2" Margin="20" />
+            <Button Text="探している" Clicked="GoToMap" Grid.Column="1" Grid.Row="2" Margin="20" />
+            <Button Text="やってみたい" Clicked="GoToTrial" Grid.Column="0" Grid.Row="3" Margin="20" />
+            <Button Text="困っている" Clicked="GoToTrouble" Grid.Column="1" Grid.Row="3" Margin="20" />
         </Grid>
     </VerticalStackLayout>
 </ContentPage>
