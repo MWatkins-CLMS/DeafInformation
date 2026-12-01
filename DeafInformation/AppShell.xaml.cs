@@ -15,7 +15,6 @@ namespace DeafInformation
             // Registering it too would let it be pushed as a duplicate page on top of the stack.
             Routing.RegisterRoute(nameof(Views.EventPage), typeof(Views.EventPage));
             Routing.RegisterRoute(nameof(Views.GovernmentPage), typeof(Views.GovernmentPage));
-            Routing.RegisterRoute(nameof(Views.HomePage), typeof(Views.HomePage));
             Routing.RegisterRoute(nameof(Views.KnowledgePage), typeof(Views.KnowledgePage));
             Routing.RegisterRoute(nameof(Views.MapPage), typeof(Views.MapPage));
             Routing.RegisterRoute(nameof(Views.NewspaperPage), typeof(Views.NewspaperPage));
@@ -92,10 +91,6 @@ namespace DeafInformation
             await Shell.Current.GoToAsync($"//{nameof(EntryPage)}");
         }
 
-        async void GoToHome(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync(nameof(HomePage));
-        }
 
         async void GoToKnow(object sender, EventArgs e)
         {

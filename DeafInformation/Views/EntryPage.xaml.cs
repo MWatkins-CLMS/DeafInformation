@@ -9,11 +9,6 @@ public partial class EntryPage : ContentPage
 		InitializeComponent();
 	}
 
-    async void GoToHome(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync(nameof(HomePage));
-    }
-
     async void GoToKnow(object sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(KnowledgePage));
