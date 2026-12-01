@@ -29,6 +29,16 @@ namespace DeafInformation
             await Shell.Current.GoToAsync(nameof(AboutPage));
         }
 
+        async void GoToEntry(object sender, EventArgs e)
+        {
+            if (CurrentPage is EntryPage)
+            {
+               //nothing going on here//
+            }
+            else { await Shell.Current.GoToAsync(nameof(EntryPage)); }
+            
+        }
+
         async void GoToHome(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync(nameof(HomePage));

@@ -26,7 +26,7 @@
                             <ColumnDefinition Width=".8*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- <Image So  urce="{Binding StoreLogo}" Grid.Column="0" Grid.Row="0"/> -->
+                        <!-- <Image Source="{Binding StoreLogo}" Grid.Column="0" Grid.Row="0"/> -->
                         <VerticalStackLayout Grid.Column="1" Grid.Row="0" VerticalOptions="Start">
                             <Label Text="{Binding StoreName}" FontSize="Medium" FontAttributes="Bold"/>
                             <Label Text="{Binding DoctorName}" FontSize="Medium" FontAttributes="Italic"/>

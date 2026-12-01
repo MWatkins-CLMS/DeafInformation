@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models"
              x:DataType="models:Entry"
-             x:Class="DeafInformation.Views.EntryPage">
+             x:Class="DeafInformation.Views.EntryPage"
+             Title="何をしたいですか？">
 
     <VerticalStackLayout>
         <Grid Margin="20">

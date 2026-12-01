@@ -6,43 +6,44 @@
     xmlns:views="clr-namespace:DeafInformation.Views"
     Title="DeafInformation"
     FlyoutBehavior="Locked">
-    
+
     <Shell.FlyoutHeader>
-        <VerticalStackLayout BackgroundColor="Teal">
+        <VerticalStackLayout>
+            <Image Source="manosense_logo.png" HorizontalOptions="Center" HeightRequest="100" WidthRequest="100"/>
             <Label Text="マノリンク"
-                   FontSize="32"
-                   HorizontalOptions="Center"/>
-            <Label Text="全部カテゴリー"
-                   FontSize="18"
+                   FontSize="28"
+                   
                    HorizontalOptions="Center"/>
         </VerticalStackLayout>
     </Shell.FlyoutHeader>
 
-    <ShellContent ContentTemplate="{DataTemplate views:EntryPage}"
-                  Route="EntryPage"
-                  FlyoutItemIsVisible="False"/>
+    <Shell.FlyoutBackgroundColor>
+        <Color>teal</Color>
+    </Shell.FlyoutBackgroundColor>
+    <ShellContent 
+                  ContentTemplate="{DataTemplate views:EntryPage}"
+                  FlyoutItemIsVisible="False"
+                  />
+    <MenuFlyoutItem Text="仕事" Clicked="GoToCareer"/>
+    
+    <MenuFlyoutItem Text="政府" Clicked="GoToGov"/>
+    <MenuFlyoutItem Text="福祉" Clicked="GoToWelfare"/>
+    <MenuFlyoutItem Text="子育て" Clicked="GoToChild"/>
+    <MenuFlyoutItem Text="イベント" Clicked="GoToEvent"/>
+    <MenuFlyoutItem Text="体験" Clicked="GoToTrial"/>
+    <MenuFlyoutItem Text="病気" Clicked="GoToMed"/>
+    <MenuFlyoutItem Text="ニュース" Clicked="GoToNews"/>
 
-    <MenuFlyoutItem Text="子育て"
-                    Clicked="GoToChild"/>
-    
-    <MenuFlyoutItem Text="福祉"
-                    Clicked="GoToWelfare"/>
-    
-    <MenuFlyoutItem Text="仕事"
-                    Clicked="GoToCareer"/>
-    
-    <MenuFlyoutItem Text="イベント"
-                    Clicked="GoToEvent"/>
-    
-    <MenuFlyoutItem Text="ニュース"
-                    Clicked="GoToNews"/>
+    <MenuFlyoutSeparator/>
 
-    <MenuFlyoutItem Text="学び"
-                    Clicked="GoToKnow"/>
+    <MenuFlyoutItem Text="困っている" Clicked="GoToTrouble"/>
 
+    <MenuFlyoutSeparator/>
     
-
-    <MenuFlyoutItem Text="Details"
-                    Clicked="GoToAbout"/>
+    <ShellContent Title="ManoLink"
+              ContentTemplate="{DataTemplate views:AboutPage}"
+              Route="AboutPage"
+              FlyoutItemIsVisible="True"/>
+    <MenuFlyoutItem Text="トップページへ戻す" Clicked="GoToEntry"/>
 
 </Shell>
