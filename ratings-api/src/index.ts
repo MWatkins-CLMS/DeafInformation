@@ -1,6 +1,7 @@
 /**
  * DeafInformation API — a Cloudflare Worker backed by a D1 database.
- * Serves star ratings (below) and the 困っている forum (/forum/..., see forum.ts).
+ * Serves star ratings (below), the 困っている forum (/forum/..., see forum.ts)
+ * and official announcements for the ニュース page (/news, see news.ts).
  *
  * Each device (identified by an anonymous random ID the app generates) can give
  * each clinic one rating from 1 to 5. Rating again replaces the old rating.
@@ -14,6 +15,7 @@
  */
 
 import { handleForum } from "./forum";
+import { handleNews } from "./news";
 import { type Env, DEVICE_ID, error, json } from "./http";
 
 interface Summary {
@@ -29,6 +31,15 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		const parts = url.pathname.split("/").filter(Boolean);
+
+		if (parts[0] === "news") {
+			try {
+				return await handleNews(request, env, parts);
+			} catch (e) {
+				console.error("news error", e);
+				return error(500, "Internal error");
+			}
+		}
 
 		if (parts[0] === "forum") {
 			try {

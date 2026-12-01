@@ -1,14 +1,27 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage x:Class="DeafInformation.Views.GovernmentPage"
-             Title="GovernmentPage"
+             Title="政府"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-        <Label Text="福祉・通訳者・（しかく）・手続き"/>
-    </VerticalStackLayout>
+
+    <!-- Government topics (original notes for this page: 福祉・通訳者・（しかく）・手続き).
+         Same button size as ChildRaisingPage, but in a FlexLayout so they wrap onto new lines on narrow screens.
+         Each button opens a page listing related programs; the entries are in Models/GovernmentInfo.cs. -->
+    <ScrollView>
+        <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start">
+            <Button Text="福祉サービス" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnWelfareClicked"/>
+            <Button Text="手話通訳者・要約筆記者の派遣" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnInterpreterDispatchClicked"/>
+            <Button Text="障害者手帳・資格（しかく）" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnDisabilityCertificateClicked"/>
+            <Button Text="各種手続き" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnProceduresClicked"/>
+            <Button Text="補聴器・日常生活用具の支給" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnAssistiveDevicesClicked"/>
+            <Button Text="障害年金・手当" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnDisabilityPensionClicked"/>
+        </FlexLayout>
+    </ScrollView>
 </ContentPage>

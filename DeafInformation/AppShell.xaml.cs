@@ -14,7 +14,6 @@ namespace DeafInformation
             // EntryPage is NOT registered here: it's the root ShellContent (Route="EntryPage" in AppShell.xaml).
             // Registering it too would let it be pushed as a duplicate page on top of the stack.
             Routing.RegisterRoute(nameof(Views.EventPage), typeof(Views.EventPage));
-            Routing.RegisterRoute(nameof(Views.ExperiencePage), typeof(Views.ExperiencePage));
             Routing.RegisterRoute(nameof(Views.GovernmentPage), typeof(Views.GovernmentPage));
             Routing.RegisterRoute(nameof(Views.HomePage), typeof(Views.HomePage));
             Routing.RegisterRoute(nameof(Views.KnowledgePage), typeof(Views.KnowledgePage));
@@ -26,6 +25,23 @@ namespace DeafInformation
             Routing.RegisterRoute(nameof(Views.SchoolPage), typeof(Views.SchoolPage));
             Routing.RegisterRoute(nameof(Views.QuestionPage), typeof(Views.QuestionPage));
             Routing.RegisterRoute(nameof(Views.AskQuestionPage), typeof(Views.AskQuestionPage));
+            // Government topic pages (opened from GovernmentPage)
+            Routing.RegisterRoute(nameof(Views.InterpreterDispatchPage), typeof(Views.InterpreterDispatchPage));
+            Routing.RegisterRoute(nameof(Views.DisabilityCertificatePage), typeof(Views.DisabilityCertificatePage));
+            Routing.RegisterRoute(nameof(Views.ProceduresPage), typeof(Views.ProceduresPage));
+            Routing.RegisterRoute(nameof(Views.AssistiveDevicesPage), typeof(Views.AssistiveDevicesPage));
+            Routing.RegisterRoute(nameof(Views.DisabilityPensionPage), typeof(Views.DisabilityPensionPage));
+            // 子育て topic pages (opened from ChildRaisingPage)
+            Routing.RegisterRoute(nameof(Views.HearingChildSupportPage), typeof(Views.HearingChildSupportPage));
+            Routing.RegisterRoute(nameof(Views.ParentReviewsPage), typeof(Views.ParentReviewsPage));
+            Routing.RegisterRoute(nameof(Views.ChildCommunicationPage), typeof(Views.ChildCommunicationPage));
+            Routing.RegisterRoute(nameof(Views.ChildPlacesPage), typeof(Views.ChildPlacesPage));
+            // 学び topic pages (opened from KnowledgePage)
+            Routing.RegisterRoute(nameof(Views.SignLanguageLearningPage), typeof(Views.SignLanguageLearningPage));
+            Routing.RegisterRoute(nameof(Views.DeafCulturePage), typeof(Views.DeafCulturePage));
+            Routing.RegisterRoute(nameof(Views.HearingLossPage), typeof(Views.HearingLossPage));
+            Routing.RegisterRoute(nameof(Views.RightsAndLawsPage), typeof(Views.RightsAndLawsPage));
+            Routing.RegisterRoute(nameof(Views.DeafChildRaisingPage), typeof(Views.DeafChildRaisingPage));
 
             SizeChanged += (_, _) => UpdateSidebarForWidth(Width); // phones/tablets; desktop windows are handled in App.xaml.cs
             Navigated += (_, _) => CloseSidebarIfOverlay();
@@ -114,11 +130,6 @@ namespace DeafInformation
         async void GoToMap(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync(nameof(MapPage));
-        }
-
-        async void GoToTrial(object sender, EventArgs e)
-        {
-            await Shell.Current.GoToAsync(nameof(ExperiencePage));
         }
 
         async void GoToTrouble(object sender, EventArgs e)

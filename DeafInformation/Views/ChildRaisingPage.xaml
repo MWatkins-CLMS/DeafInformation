@@ -5,11 +5,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models">
 
-    <HorizontalStackLayout>
-        <Button Text="難聴者子供の子育てサポート" Margin="20" WidthRequest="200" HeightRequest="100" VerticalOptions="Start"/>
-        <Button Text="個人のロコミ・Deaf-Friendliness" Margin="20" WidthRequest="250" HeightRequest="100" VerticalOptions="Start"/>
-        <Button Text="コミュニケーションに関する意見" Margin="20" WidthRequest="200" HeightRequest="100" VerticalOptions="Start"/>
-        <Button Text="保育園（ほいくえん）・病院・学校" Margin="20" WidthRequest="250" HeightRequest="100" VerticalOptions="Start"/>
-
-    </HorizontalStackLayout>
+    <!-- Each button opens a page listing related information; the entries are in Models/ChildRaisingInfo.cs.
+         FlexLayout so the buttons wrap onto new lines on narrow screens. -->
+    <ScrollView>
+        <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start">
+            <Button Text="難聴者子供の子育てサポート" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnHearingChildSupportClicked"/>
+            <Button Text="個人の口コミ・Deaf-Friendliness" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnParentReviewsClicked"/>
+            <Button Text="コミュニケーションに関する意見" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnCommunicationClicked"/>
+            <Button Text="保育園（ほいくえん）・病院・学校" Margin="20" WidthRequest="250" HeightRequest="100"
+                    Clicked="OnChildPlacesClicked"/>
+        </FlexLayout>
+    </ScrollView>
 </ContentPage>

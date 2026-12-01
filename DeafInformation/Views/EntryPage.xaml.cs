@@ -1,3 +1,5 @@
+using DeafInformation.Models;
+
 namespace DeafInformation.Views;
 
 public partial class EntryPage : ContentPage
@@ -47,9 +49,10 @@ public partial class EntryPage : ContentPage
         await Shell.Current.GoToAsync(nameof(MapPage));
     }
 
+    // やってみたい: opens the Event page showing only 体験 (hands-on) events. (The old Experience page was removed.)
     async void GoToTrial(object sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(ExperiencePage));
+        await Shell.Current.GoToAsync($"{nameof(EventPage)}?category={EventCategories.Experience.Key}");
     }
 
     async void GoToTrouble(object sender, EventArgs e)

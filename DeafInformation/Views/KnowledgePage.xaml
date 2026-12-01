@@ -5,25 +5,24 @@
              xmlns:models="clr-namespace:DeafInformation.Models"
              Title="知りたい">
 
-    <VerticalStackLayout>
-        <Label Text="何を知りたいですか？"/>
-        
-        <!--Add hl here-->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width=".5*"/>
-                <ColumnDefinition Width=".5*"/>
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="50"/>
-                <RowDefinition Height="50"/>
-            </Grid.RowDefinitions>
-            <Button Text="福祉" Grid.Column="0" Grid.Row="0" Clicked="GoToGov"/>
-            <!--Supposed to go to welfare instead of government-->
-            <Button Text="医療" Grid.Column="1" Grid.Row="0" Clicked="GoToMed"/>
-            <Button Text="学び" Grid.Column="0" Grid.Row="1" Clicked="GoToTrial"/>
-            <!--Supposed to go to education instead of experience-->
-            <Button Text="子育て" Grid.Column="1" Grid.Row="1" Clicked="GoToChild"/>
-        </Grid>
-    </VerticalStackLayout>
+    <!-- 学び: learning topics. Each button opens a page listing related information; the entries are in
+         Models/LearningInfo.cs. (Replaces the earlier placeholder buttons 福祉 / 医療 / 学び.) -->
+    <ScrollView>
+        <VerticalStackLayout>
+            <Label Text="何を知りたいですか？" FontSize="Medium" FontAttributes="Bold" Margin="20,16,20,0"/>
+            <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start">
+                <Button Text="手話を学ぶ" Margin="20" WidthRequest="250" HeightRequest="100"
+                        Clicked="OnSignLanguageClicked"/>
+                <Button Text="ろう文化・歴史" Margin="20" WidthRequest="250" HeightRequest="100"
+                        Clicked="OnDeafCultureClicked"/>
+                <Button Text="きこえ・難聴について" Margin="20" WidthRequest="250" HeightRequest="100"
+                        Clicked="OnHearingLossClicked"/>
+                <Button Text="権利と法律" Margin="20" WidthRequest="250" HeightRequest="100"
+                        Clicked="OnRightsAndLawsClicked"/>
+                <!-- Teaches how to raise a deaf / hard-of-hearing child (not the general 子育て page). -->
+                <Button Text="子育て" Margin="20" WidthRequest="250" HeightRequest="100"
+                        Clicked="GoToChild"/>
+            </FlexLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

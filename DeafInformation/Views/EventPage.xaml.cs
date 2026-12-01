@@ -2,6 +2,11 @@ using DeafInformation.Models;
 
 namespace DeafInformation.Views;
 
+/// <summary>
+/// イベント. Can be opened already filtered to one category, e.g. "EventPage?category=experience"
+/// (EntryPage's やってみたい button does this to show 体験 events).
+/// </summary>
+[QueryProperty(nameof(CategoryKey), "category")]
 public partial class EventPage : ContentPage
 {
 	public EventPage()
@@ -10,13 +15,19 @@ public partial class EventPage : ContentPage
 		EventList.Setup("Events", GetEvents(), EventCategories.All);
 	}
 
+	/// <summary>Category Key to filter to when the page opens (from the "category" query parameter).</summary>
+	public string CategoryKey
+	{
+		set => EventList.SelectCategory(value);
+	}
+
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
 		await EventList.LoadRatingsAsync();
 	}
 
-	private static List<EventInfo> GetEvents()
+	internal static List<EventInfo> GetEvents()
 	{
 		// SAMPLE DATA: replace with real events.
 		// Id is what the shared ratings server stores ratings under. Start every event Id with "event-"
@@ -30,7 +41,7 @@ public partial class EventPage : ContentPage
 				StartsAt = new DateTime(2027, 1, 16, 13, 0, 0), Venue = "サンプル会館", Prefecture = "大阪府", Address = "大阪市北区",
 				Latitude = 34.7025, Longitude = 135.4959 },
 			new EventInfo{ Id = "event-sample-hyogo-2027-02", Title = "サンプル デフスポーツ体験会", Organizer = "サンプル実行委員会",
-				Categories = [EventCategories.SocialGathering], HasInterpreter = true,
+				Categories = [EventCategories.SocialGathering, EventCategories.Experience], HasInterpreter = true,
 				StartsAt = new DateTime(2027, 2, 6, 10, 0, 0), Venue = "サンプル体育館", Prefecture = "兵庫県", Address = "神戸市中央区",
 				Latitude = 34.6901, Longitude = 135.1955 },
 			new EventInfo{ Id = "event-sample-kyoto-2027-02", Title = "サンプル ろう文化講演会", Organizer = "サンプル文化センター",

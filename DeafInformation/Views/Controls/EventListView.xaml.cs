@@ -1,12 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using DeafInformation.Models;
 using DeafInformation.Services;
 
 namespace DeafInformation.Views.Controls;
 
 /// <summary>
-/// Map area + filters (deaf-friendliness rating, category, visible map area) + rated event list.
-/// Used by EventPage and CareerPage. Call Setup() once from the page's constructor and
+/// Map (国土地理院 tiles via Leaflet) + filters (deaf-friendliness rating, category, interpreter, visible map area)
+/// + rated event list. Used by EventPage, CareerPage and MapPage. Call Setup() once from the page's constructor and
 /// LoadRatingsAsync() from the page's OnAppearing.
 /// </summary>
 public partial class EventListView : ContentView
@@ -24,7 +25,6 @@ public partial class EventListView : ContentView
 	private readonly Dictionary<int, Button> _ratingChips = new();
 	private readonly Dictionary<bool, Button> _interpreterChips = new();
 	private readonly Dictionary<EventCategory, Button> _categoryChips = new();
-	private readonly List<(Button Chip, MapBounds? Area)> _mapPreviewChips = new();
 
 	public EventListView()
 	{
@@ -41,8 +41,18 @@ public partial class EventListView : ContentView
 
 		BuildFilterChips(categories);
 		SetFilterPanelOpen(false);
-		BuildMapPreviewChips();
-		ShowMap(_allEvents);
+		ApplyFilters(); // also sends the pins once the map page reports "ready"
+	}
+
+	/// <summary>Turns on one category filter (by its Key), e.g. so a page can open already showing only 体験 events.</summary>
+	public void SelectCategory(string key)
+	{
+		var category = _categoryChips.Keys.FirstOrDefault(c => c.Key == key);
+		if (category is null)
+			return;
+		_selectedCategories.Clear();
+		_selectedCategories.Add(category);
+		RefreshChips();
 		ApplyFilters();
 	}
 
@@ -60,20 +70,34 @@ public partial class EventListView : ContentView
 	private void ApplyFilters()
 	{
 		var matches = _allEvents.Where(e =>
-			PassesRating(e) &&
-			(!_interpreterOnly || e.HasInterpreter) &&
-			(_selectedCategories.Count == 0 || e.Categories.Any(_selectedCategories.Contains)) &&
+			PassesNonMapFilters(e) &&
 			(_visibleMapArea is not { } area || !e.HasLocation || area.Contains(e.Latitude!.Value, e.Longitude!.Value)))
 			.ToList();
 
-		_shownEvents.Clear();
-		foreach (var e in matches)
-			_shownEvents.Add(e);
+		// Only rebuild the list if it actually changed, so panning the map doesn't reset the list's scroll position.
+		if (!matches.SequenceEqual(_shownEvents))
+		{
+			var selected = EventLists.SelectedItem;
+			_suppressMapFocus = true; // restoring the selection must not move the map back to it
+			_shownEvents.Clear();
+			foreach (var e in matches)
+				_shownEvents.Add(e);
+			if (selected is EventInfo s && matches.Contains(s))
+				EventLists.SelectedItem = s;
+			_suppressMapFocus = false;
+		}
 
 		ResultCountLabel.Text = $"{_allEvents.Count}件中 {matches.Count}件を表示"
 			+ (_visibleMapArea is null ? "" : "（地図の表示範囲内。オンラインなど場所のないイベントは常に表示）");
 		UpdateFilterSummary();
+		UpdateMapPins();
 	}
+
+	/// <summary>Rating, category and interpreter filters (everything except the map area).</summary>
+	private bool PassesNonMapFilters(EventInfo e) =>
+		PassesRating(e) &&
+		(!_interpreterOnly || e.HasInterpreter) &&
+		(_selectedCategories.Count == 0 || e.Categories.Any(_selectedCategories.Contains));
 
 	// ---- Opening and closing the filter panel ----
 
@@ -163,8 +187,6 @@ public partial class EventListView : ContentView
 			SetChipOn(chip, _selectedCategories.Contains(category));
 		foreach (var (only, chip) in _interpreterChips)
 			SetChipOn(chip, only == _interpreterOnly);
-		foreach (var (chip, area) in _mapPreviewChips)
-			SetChipOn(chip, Nullable.Equals(area, _visibleMapArea));
 	}
 
 	private static void AddChip<TKey>(FlexLayout bar, string text, Action onClick, Dictionary<TKey, Button> chips, TKey key) where TKey : notnull
@@ -181,69 +203,90 @@ public partial class EventListView : ContentView
 		SemanticProperties.SetDescription(chip, on ? $"{chip.Text}（選択中）" : chip.Text);
 	}
 
-	// ---- Map ----
+	// ---- Map (Resources/Raw/wwwroot/index.html: Leaflet + 地理院タイル) ----
 
-	/// <summary>
-	/// PLUG-IN POINT FOR THE MAP API: call this whenever the user moves or zooms the map, with the area now on screen
-	/// (for example from the map's visible-region-changed event, using MapBounds.FromCenter). Pass null to stop
-	/// limiting the list by the map. The list updates immediately.
-	/// </summary>
+	private bool _mapReady;
+	private string? _lastPinsMessage;
+	private bool _suppressMapFocus; // true while the list changes selection itself (not the user tapping a list item)
+
+	/// <summary>The map moved or zoomed: show only events inside the visible area (null = no map limit).</summary>
 	public void OnMapViewportChanged(MapBounds? visibleArea)
 	{
 		_visibleMapArea = visibleArea;
-		RefreshChips();
 		ApplyFilters();
 	}
 
 	/// <summary>
-	/// PLUG-IN POINT FOR THE MAP API. Right now this only fills in the placeholder text.
-	/// When the map is ready: create the map control here, set it as MapHost.Content (replacing the placeholder,
-	/// including the temporary map-position buttons), add one pin per event that HasLocation, and hook the map's
-	/// visible-region-changed event up to OnMapViewportChanged.
+	/// Sends the map the events to pin: those that pass the rating / category / interpreter filters and have a
+	/// location. (The map-area filter isn't applied here, so pins just off-screen still appear when you pan.)
 	/// </summary>
-	private void ShowMap(IReadOnlyCollection<EventInfo> events)
+	private void UpdateMapPins()
 	{
-		var pinned = events.Count(e => e.HasLocation);
-		MapPlaceholderDetail.Text = $"地図に表示できるイベント：{pinned}件 / {events.Count}件";
+		if (!_mapReady)
+			return;
+
+		var pins = _allEvents
+			.Where(e => e.HasLocation && PassesNonMapFilters(e))
+			.Select(e => new { id = e.Id, title = e.Title, sub = e.DateText, lat = e.Latitude, lon = e.Longitude });
+		var message = JsonSerializer.Serialize(new { type = "pins", pins });
+		if (message == _lastPinsMessage)
+			return; // nothing changed; don't redraw
+		_lastPinsMessage = message;
+		MapView.SendRawMessage(message);
 	}
 
-	/// <summary>
-	/// PLUG-IN POINT FOR THE MAP API. Called when an event in the list is tapped.
-	/// When the map is ready: move the map to this event's Latitude/Longitude and highlight its pin.
-	/// </summary>
+	/// <summary>Moves the map to the event and highlights its pin.</summary>
 	private void FocusMapOn(EventInfo selected)
 	{
-		MapPlaceholderDetail.Text = selected.HasLocation
-			? $"選択中：{selected.Title}（{selected.Latitude:0.0000}, {selected.Longitude:0.0000}）"
-			: $"選択中：{selected.Title}（地図の位置情報なし）";
+		if (_mapReady && selected.HasLocation)
+			MapView.SendRawMessage(JsonSerializer.Serialize(new { type = "focus", id = selected.Id }));
 	}
 
-	/// <summary>
-	/// TEMPORARY stand-in for moving the real map: each button "moves the map" to an area and calls
-	/// OnMapViewportChanged exactly as the real map will. Delete this (and MapPreviewBar) once the map exists.
-	/// </summary>
-	private void BuildMapPreviewChips()
+	/// <summary>Messages from the map page (see the comment at the top of index.html).</summary>
+	private void OnMapMessage(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
 	{
-		(string Label, MapBounds? Area)[] areas =
-		[
-			("全域", null),
-			("大阪周辺", MapBounds.FromCenter(34.69, 135.50, 0.30, 0.40)),
-			("神戸周辺", MapBounds.FromCenter(34.69, 135.19, 0.30, 0.40)),
-			("京都周辺", MapBounds.FromCenter(35.01, 135.77, 0.30, 0.40)),
-		];
-		foreach (var (label, area) in areas)
+		if (string.IsNullOrEmpty(e.Message))
+			return;
+		try
 		{
-			var chip = new Button { Text = label };
-			chip.Clicked += (_, _) => OnMapViewportChanged(area);
-			MapPreviewBar.Children.Add(chip);
-			_mapPreviewChips.Add((chip, area));
+			using var doc = JsonDocument.Parse(e.Message);
+			var root = doc.RootElement;
+			switch (root.GetProperty("type").GetString())
+			{
+				case "ready":
+					_mapReady = true;
+					_lastPinsMessage = null;
+					UpdateMapPins();
+					break;
+
+				case "viewport":
+					OnMapViewportChanged(new MapBounds(
+						root.GetProperty("north").GetDouble(), root.GetProperty("south").GetDouble(),
+						root.GetProperty("east").GetDouble(), root.GetProperty("west").GetDouble()));
+					break;
+
+				case "select":
+					var id = root.GetProperty("id").GetString();
+					var tapped = _shownEvents.FirstOrDefault(ev => ev.Id == id);
+					if (tapped is not null)
+					{
+						_suppressMapFocus = true; // the map already highlighted it; don't send it back
+						EventLists.SelectedItem = tapped;
+						EventLists.ScrollTo(tapped, position: ScrollToPosition.Start, animate: true);
+						_suppressMapFocus = false;
+					}
+					break;
+			}
 		}
-		RefreshChips();
+		catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+		{
+			// Ignore malformed messages from the map page.
+		}
 	}
 
 	private void OnEventSelected(object? sender, SelectionChangedEventArgs e)
 	{
-		if (e.CurrentSelection.FirstOrDefault() is EventInfo selected)
+		if (!_suppressMapFocus && e.CurrentSelection.FirstOrDefault() is EventInfo selected)
 			FocusMapOn(selected);
 	}
 

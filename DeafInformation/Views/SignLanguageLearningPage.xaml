@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="DeafInformation.Views.SignLanguageLearningPage"
+             Title="手話を学ぶ"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:DeafInformation.Views.Controls">
+
+    <!-- Opened from 学び (KnowledgePage). The list layout is the shared InfoLinkListView;
+         the entries are LearningInfo.SignLanguage in Models/. -->
+    <controls:InfoLinkListView x:Name="InfoList"/>
+</ContentPage>

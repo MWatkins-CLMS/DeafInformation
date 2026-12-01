@@ -16,7 +16,7 @@ public partial class CareerPage : ContentPage
 		await EventList.LoadRatingsAsync();
 	}
 
-	private static List<EventInfo> GetCareerEvents()
+	internal static List<EventInfo> GetCareerEvents()
 	{
 		// SAMPLE DATA: replace with real job fairs, company events and seminars.
 		// Id is what the shared ratings server stores ratings under. Start every Id here with "career-"

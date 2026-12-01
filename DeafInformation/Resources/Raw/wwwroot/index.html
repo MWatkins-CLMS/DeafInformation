@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!--
+  The map shown inside the app (HybridWebView in Views/Controls/EventListView).
+  Map images: 地理院タイル (国土地理院), loaded live — free; requires the 出典 credit (see attribution below).
+  Map library: Leaflet 1.9.4 (BSD-2-Clause, lib/leaflet/LICENSE.txt), bundled so no CDN is needed.
+
+  Messages (JSON strings) between the app and this page:
+    app  -> page : {"type":"pins","pins":[{id,title,sub,lat,lon}]}   show these events as pins
+                   {"type":"focus","id":"..."}                        move to and highlight one pin
+    page -> app  : {"type":"viewport","north","south","east","west"}  map moved/zoomed (debounced)
+                   {"type":"select","id":"..."}                       a pin was tapped
+                   {"type":"ready"}                                   page loaded, send pins
+-->
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>地図</title>
+    <link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+    <style>
+        html, body, #map { height: 100%; margin: 0; padding: 0; }
+        body { font-family: "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; }
+        .leaflet-tooltip.event-label { font-size: 12px; font-weight: bold; padding: 2px 6px; }
+        .leaflet-control-attribution { font-size: 11px; }
+    </style>
+    <script src="_framework/hybridwebview.js"></script>
+</head>
+<body>
+    <div id="map" role="application" aria-label="イベントの地図"></div>
+    <script src="lib/leaflet/leaflet.js"></script>
+    <script>
+        // Japan overview until the app sends pins
+        const JAPAN = [[24.0, 122.9], [45.6, 146.0]];
+
+        const map = L.map("map", { zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 18 });
+        map.attributionControl.setPrefix(false);
+
+        // 地理院タイル 標準地図. Credit is required by the 国土地理院 terms.
+        L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+            minZoom: 5,
+            maxZoom: 18,
+            attribution: '出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>',
+        }).addTo(map);
+
+        map.fitBounds(JAPAN);
+
+        const NORMAL = { radius: 9, color: "#ffffff", weight: 2, fillColor: "#1F3A68", fillOpacity: 0.95 };
+        const SELECTED = { radius: 12, color: "#ffffff", weight: 3, fillColor: "#E65100", fillOpacity: 1 };
+
+        // Event text is shown as plain text, never as HTML.
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        let markers = new Map();   // id -> circle marker
+        let selectedId = null;
+        let firstPins = true;
+
+        // ---- app -> page ----
+        function setPins(pins) {
+            markers.forEach(m => m.remove());
+            markers = new Map();
+            for (const p of pins) {
+                const m = L.circleMarker([p.lat, p.lon], p.id === selectedId ? SELECTED : NORMAL)
+                    .bindTooltip(esc(p.title) + (p.sub ? "<br><span style='font-weight:normal'>" + esc(p.sub) + "</span>" : ""),
+                                 { className: "event-label", direction: "top", offset: [0, -8] })
+                    .on("click", () => { highlight(p.id); send({ type: "select", id: p.id }); })
+                    .addTo(map);
+                markers.set(p.id, m);
+            }
+            // The first time, zoom to show every pin (the viewport filter then starts from "everything visible").
+            if (firstPins && pins.length > 0) {
+                firstPins = false;
+                const bounds = L.latLngBounds(pins.map(p => [p.lat, p.lon]));
+                map.fitBounds(bounds.pad(0.3), { maxZoom: 12 });
+            }
+        }
+
+        function highlight(id) {
+            if (selectedId && markers.has(selectedId)) markers.get(selectedId).setStyle(NORMAL).setRadius(NORMAL.radius);
+            selectedId = id;
+            const m = markers.get(id);
+            if (m) { m.setStyle(SELECTED).setRadius(SELECTED.radius).bringToFront(); }
+        }
+
+        function focusOn(id) {
+            const m = markers.get(id);
+            if (!m) return;
+            highlight(id);
+            map.setView(m.getLatLng(), Math.max(map.getZoom(), 13), { animate: true });
+            m.openTooltip();
+        }
+
+        window.addEventListener("HybridWebViewMessageReceived", e => {
+            let msg;
+            try { msg = JSON.parse(e.detail.message); } catch { return; }
+            if (msg.type === "pins") setPins(msg.pins || []);
+            else if (msg.type === "focus") focusOn(msg.id);
+        });
+
+        // ---- page -> app ----
+        function send(obj) {
+            if (window.HybridWebView) window.HybridWebView.SendRawMessage(JSON.stringify(obj));
+        }
+
+        // Tell the app what part of the map is on screen, a moment after the user stops moving it.
+        let viewportTimer = null;
+        map.on("moveend zoomend", () => {
+            clearTimeout(viewportTimer);
+            viewportTimer = setTimeout(() => {
+                const b = map.getBounds();
+                send({ type: "viewport", north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() });
+            }, 250);
+        });
+
+        send({ type: "ready" });
+    </script>
+</body>
+</html>

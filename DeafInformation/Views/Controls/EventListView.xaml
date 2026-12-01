@@ -36,20 +36,12 @@
     <!-- Row 0: map (stays in place); Row 1: filters; Row 2: the event list (scrolls) -->
     <Grid RowDefinitions="Auto,Auto,*">
 
-        <!-- MAP AREA: reserved space for the map. When the map API is ready, put the map control
-             inside MapHost (see ShowMap in EventPage.xaml.cs). Everything inside MapHost is a placeholder. -->
-        <Border Grid.Row="0" HeightRequest="200" Margin="10,10,10,0"
+        <!-- MAP: 地理院タイル (国土地理院) shown with Leaflet, in Resources/Raw/wwwroot/index.html.
+             Moving the map filters the list to what's on screen; tapping a pin selects that event (OnMapMessage). -->
+        <Border Grid.Row="0" HeightRequest="240" Margin="10,10,10,0"
                 Stroke="LightGray" StrokeThickness="1" BackgroundColor="#EEF3F7">
-            <ContentView x:Name="MapHost">
-                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4">
-                    <Label Text="🗺" FontSize="32" HorizontalOptions="Center"/>
-                    <Label Text="地図（準備中）" FontSize="Medium" FontAttributes="Bold" HorizontalOptions="Center"/>
-                    <Label x:Name="MapPlaceholderDetail" FontSize="Small" TextColor="Gray" HorizontalOptions="Center"/>
-                    <!-- TEMPORARY: stands in for dragging the map until the real map exists. Goes away with the placeholder. -->
-                    <Label Text="地図の表示範囲（仮）" FontSize="Small" HorizontalOptions="Center" Margin="0,6,0,0"/>
-                    <FlexLayout x:Name="MapPreviewBar" Wrap="Wrap" JustifyContent="Center"/>
-                </VerticalStackLayout>
-            </ContentView>
+            <HybridWebView x:Name="MapView" RawMessageReceived="OnMapMessage"
+                           SemanticProperties.Description="イベントの地図。地図を動かすと、表示範囲のイベントだけが下の一覧に表示されます。"/>
         </Border>
 
         <!-- FILTERS: a one-line bar that opens and closes the filter panel. Closed by default to leave room for the list;

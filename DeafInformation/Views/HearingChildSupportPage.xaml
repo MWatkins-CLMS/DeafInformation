@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="DeafInformation.Views.HearingChildSupportPage"
+             Title="難聴者子供の子育てサポート"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:DeafInformation.Views.Controls">
+
+    <!-- Opened from 子育て (ChildRaisingPage). The list layout is the shared InfoLinkListView;
+         the entries are ChildRaisingInfo.HearingChildSupport in Models/. -->
+    <controls:InfoLinkListView x:Name="InfoList"/>
+</ContentPage>

@@ -21,6 +21,20 @@
     <Shell.FlyoutBackgroundColor>
         <Color>teal</Color>
     </Shell.FlyoutBackgroundColor>
+
+    <Shell.Resources>
+        <!-- Look for a sidebar item nested under the one above it (e.g. 福祉 under 政府): indented, with "└".
+             Apply to a MenuFlyoutItem with Shell.MenuItemTemplate="{StaticResource SubMenuItemTemplate}". -->
+        <!-- x:DataType is null on purpose: Shell gives this template a wrapper object rather than the MenuItem itself,
+             so the binding to "Text" must be resolved at run time. -->
+        <DataTemplate x:Key="SubMenuItemTemplate" x:DataType="{x:Null}">
+            <Grid ColumnDefinitions="Auto,*" HeightRequest="40" Padding="72,0,0,0" ColumnSpacing="6"
+                  SemanticProperties.Description="{Binding Text, StringFormat='政府 の中の {0}'}">
+                <Label Text="└" VerticalOptions="Center" TextColor="#D0E8E8"/>
+                <Label Grid.Column="1" Text="{Binding Text}" VerticalOptions="Center" FontSize="14"/>
+            </Grid>
+        </DataTemplate>
+    </Shell.Resources>
     <!-- The app's start page. Route="EntryPage" lets トップページへ戻す jump straight back here with "//EntryPage". -->
     <ShellContent
                   ContentTemplate="{DataTemplate views:EntryPage}"
@@ -30,11 +44,11 @@
     <MenuFlyoutItem Text="仕事" Clicked="GoToCareer"/>
     
     <MenuFlyoutItem Text="政府" Clicked="GoToGov"/>
-    <MenuFlyoutItem Text="福祉" Clicked="GoToWelfare"/>
+    <!-- 福祉 is nested under 政府 (it is also the 福祉サービス button on the 政府 page) -->
+    <MenuFlyoutItem Text="福祉" Clicked="GoToWelfare" Shell.MenuItemTemplate="{StaticResource SubMenuItemTemplate}"/>
     <MenuFlyoutItem Text="子育て" Clicked="GoToChild"/>
     <MenuFlyoutItem Text="学校" Clicked="GoToSchool"/>
     <MenuFlyoutItem Text="イベント" Clicked="GoToEvent"/>
-    <MenuFlyoutItem Text="体験" Clicked="GoToTrial"/>
     <MenuFlyoutItem Text="病気" Clicked="GoToMed"/>
     <MenuFlyoutItem Text="ニュース" Clicked="GoToNews"/>
 

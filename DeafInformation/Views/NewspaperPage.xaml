@@ -1,13 +1,110 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage x:Class="DeafInformation.Views.NewspaperPage"
-             Title="NewspaperPage"
+             Title="ニュース"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:DeafInformation.Models">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             BackgroundColor="#F3F5F8">
+
+    <!-- Official announcements (お知らせ) from the site admin. Read-only in the app;
+         the admin posts with `npm run news` in /ratings-api (see its README). -->
+    <ContentPage.Resources>
+        <Color x:Key="OfficialNavy">#1F3A68</Color>
+        <Color x:Key="OfficialGold">#C9A227</Color>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- OFFICIAL HEADER -->
+        <VerticalStackLayout Grid.Row="0" BackgroundColor="{StaticResource OfficialNavy}">
+            <Grid ColumnDefinitions="Auto,*,Auto" Padding="18,14" ColumnSpacing="14">
+                <Border BackgroundColor="White" StrokeThickness="0" Padding="6" VerticalOptions="Center">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="8"/></Border.StrokeShape>
+                    <Image Source="manosense_logo.png" HeightRequest="40" WidthRequest="40"/>
+                </Border>
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                    <Label Text="マノリンク 公式お知らせ" TextColor="White" FontSize="22" FontAttributes="Bold"/>
+                    <Label Text="運営事務局からの公式情報" TextColor="#C8D3E6" FontSize="13"/>
+                </VerticalStackLayout>
+                <!-- "公式" badge -->
+                <Border Grid.Column="2" BackgroundColor="White" StrokeThickness="0" Padding="10,4" VerticalOptions="Center"
+                        SemanticProperties.Description="公式アカウント">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="12"/></Border.StrokeShape>
+                    <Label Text="✓ 公式" TextColor="{StaticResource OfficialNavy}" FontAttributes="Bold" FontSize="14"/>
+                </Border>
+            </Grid>
+            <!-- thin gold rule under the header -->
+            <BoxView HeightRequest="4" Color="{StaticResource OfficialGold}"/>
+        </VerticalStackLayout>
+
+        <!-- Notice + load error -->
+        <VerticalStackLayout Grid.Row="1" Padding="18,10,18,0" Spacing="6">
+            <Label FontSize="13" TextColor="#4A5568"
+                   Text="このページの情報は、マノリンク運営事務局が発信している公式のお知らせです。"/>
+            <Label x:Name="StatusLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+        </VerticalStackLayout>
+
+        <!-- ANNOUNCEMENTS -->
+        <RefreshView Grid.Row="2" x:Name="Refresher" Refreshing="OnRefreshing">
+            <CollectionView x:Name="NewsList" SelectionMode="None">
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:Announcement">
+                        <!-- Outer padding wrapper: CollectionView on Windows ignores an item's own side margin -->
+                        <ContentView Padding="18,8">
+                        <Border BackgroundColor="White" Stroke="#D9DEE7" StrokeThickness="1" Padding="0">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="6"/></Border.StrokeShape>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsImportant}" Value="True">
+                                    <Setter Property="Stroke" Value="#E6B3B3"/>
+                                    <Setter Property="BackgroundColor" Value="#FFFBFB"/>
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Grid ColumnDefinitions="6,*">
+                                <!-- category color bar on the left -->
+                                <BoxView Color="{Binding CategoryColor}"/>
+                                <VerticalStackLayout Grid.Column="1" Padding="16,12" Spacing="6">
+                                    <!-- category · pinned · date -->
+                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                        <Border BackgroundColor="{Binding CategoryColor}" StrokeThickness="0" Padding="8,1">
+                                            <Border.StrokeShape><RoundRectangle CornerRadius="3"/></Border.StrokeShape>
+                                            <Label Text="{Binding CategoryLabel}" TextColor="White" FontSize="12" FontAttributes="Bold"/>
+                                        </Border>
+                                        <Label Grid.Column="1" Text="📌 固定" IsVisible="{Binding Pinned}" FontSize="12"
+                                               TextColor="#4A5568" VerticalOptions="Center"/>
+                                        <Label Grid.Column="2" Text="{Binding DateText}" FontSize="13" TextColor="#4A5568"
+                                               HorizontalOptions="End" VerticalOptions="Center"/>
+                                    </Grid>
+                                    <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" TextColor="#1A202C"/>
+                                    <BoxView HeightRequest="1" Color="#E2E8F0"/>
+                                    <Label Text="{Binding Body}" FontSize="15" TextColor="#2D3748" LineHeight="1.4"
+                                           MaxLines="{Binding BodyMaxLines}" LineBreakMode="TailTruncation"/>
+                                    <Label Text="{Binding ToggleText}" IsVisible="{Binding IsLong}" FontSize="13"
+                                           TextColor="{StaticResource OfficialNavy}" FontAttributes="Bold">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnToggleTapped"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Text="発信：マノリンク運営事務局" FontSize="12" TextColor="#718096" HorizontalOptions="End"/>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                        </ContentView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.Footer>
+                    <Label Text="© マノリンク運営事務局" FontSize="12" TextColor="#A0AEC0"
+                           HorizontalOptions="Center" Margin="0,12,0,24"/>
+                </CollectionView.Footer>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Shown when there are no posts. (CollectionView.EmptyView doesn't appear on Windows when the list has a footer.) -->
+        <Border x:Name="EmptyNotice" Grid.Row="2" IsVisible="False" VerticalOptions="Start" Margin="18,16"
+                BackgroundColor="White" Stroke="#D9DEE7" Padding="20,24">
+            <Border.StrokeShape><RoundRectangle CornerRadius="6"/></Border.StrokeShape>
+            <Label Text="現在、お知らせはありません。" TextColor="#4A5568" HorizontalOptions="Center"/>
+        </Border>
+    </Grid>
 </ContentPage>

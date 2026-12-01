@@ -4,6 +4,7 @@ A small Cloudflare Worker with a D1 (SQLite) database. It serves two things for 
 
 - **Star ratings** on the Medicine (病気), School (学校), Event (イベント) and Career (仕事) pages — `src/index.ts`
 - **The 困っている forum**, where people post troubles and others answer — `src/forum.ts`
+- **Official announcements** for the ニュース page, posted only by the admin — `src/news.ts`
 
 The app sends an anonymous random device ID (made on first launch) instead of any login.
 
@@ -47,6 +48,26 @@ npx wrangler d1 execute deafinformation-db --local --command "SELECT target_type
 ```
 
 (Use `--remote` instead of `--local` for the deployed database.)
+
+## Official announcements (ニュース page)
+
+The app's ニュース page shows official announcements from the site admin — `GET /news` (`src/news.ts`), newest first with pinned posts on top. **The API is read-only:** there is no way to post through it. The admin posts from this folder with a script that writes to the database using their own Cloudflare login, so only people with access to the Cloudflare account can publish.
+
+```powershell
+cd ratings-api
+npx wrangler login      # first time only
+
+# Post a お知らせ (notice)
+npm run news -- --title "年末年始のお知らせ" --body "12月29日から1月3日まで、お問い合わせへの返信をお休みします。"
+
+# Longer text from a UTF-8 file; mark as 重要 and pin it to the top
+npm run news -- --title "メンテナンスのお知らせ" --body-file notice.txt --category important --pin
+
+npm run news -- --list        # recent posts with their ids
+npm run news -- --hide 3      # take post 3 down (--unhide 3 puts it back)
+```
+
+Categories: `important` (重要, red), `notice` (お知らせ, default), `update` (アプリ更新), `event` (イベント). Add `--local` to any command to try it against the local test database (`npm run dev`) instead of the live one.
 
 ## Run it on your PC
 

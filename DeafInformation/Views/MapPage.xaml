@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage x:Class="DeafInformation.Views.MapPage"
-             Title="MapPage"
+             Title="地図で探す"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:DeafInformation.Models">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
+             xmlns:controls="clr-namespace:DeafInformation.Views.Controls">
 
-        <Label Text="地図"/>
-    </VerticalStackLayout>
+    <!-- 探している (EntryPage): all events from the イベント and 仕事 pages on one map,
+         using the same shared map + filters + list control. -->
+    <controls:EventListView x:Name="EventList"/>
 </ContentPage>

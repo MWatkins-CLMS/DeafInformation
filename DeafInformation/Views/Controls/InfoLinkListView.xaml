@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             x:Class="DeafInformation.Views.Controls.InfoLinkListView">
+
+    <!-- Shared by the Government topic pages (Welfare, InterpreterDispatch, ...).
+         Each page calls Setup() with its heading and entries (see Models/GovernmentInfo.cs). -->
+    <CollectionView x:Name="EntryList" SelectionMode="None" EmptyView="情報はまだありません">
+        <CollectionView.Header>
+            <VerticalStackLayout BackgroundColor="Blue" Padding="10,8">
+                <Label x:Name="HeadingLabel" TextColor="White" FontSize="Large" FontAttributes="Bold" HorizontalOptions="Center"/>
+                <Label x:Name="DescriptionLabel" TextColor="White" FontSize="Small" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+        </CollectionView.Header>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="models:InfoLink">
+                <Border Margin="12,8" Padding="14,12" Stroke="LightGray">
+                    <VerticalStackLayout Spacing="6">
+                        <!-- 1. Name -->
+                        <Label Text="{Binding Name}" FontSize="Medium" FontAttributes="Bold"/>
+                        <!-- 3. Short summary -->
+                        <Label Text="{Binding Summary}"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <!-- 4. Information source -->
+                            <Label Text="{Binding SourceText}" FontSize="Small" TextColor="Gray" VerticalOptions="Center"/>
+                            <!-- 2. Link to the page with the explanation -->
+                            <Button Grid.Column="1" Text="詳しく見る ↗" Clicked="OnOpenLinkClicked"
+                                    FontSize="14" Padding="14,4" CornerRadius="16" MinimumHeightRequest="32"
+                                    SemanticProperties.Hint="ブラウザで説明のページを開きます"/>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentView>
