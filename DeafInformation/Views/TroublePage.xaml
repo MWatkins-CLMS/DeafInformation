@@ -1,13 +1,84 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage x:Class="DeafInformation.Views.TroublePage"
-             Title="TroublePage"
-             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:DeafInformation.Models">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             x:Class="DeafInformation.Views.TroublePage"
+             Title="困っている">
+
+    <ContentPage.Resources>
+        <!-- Filter "chip" buttons (same look as the Event page). TroublePage.xaml.cs switches between them. -->
+        <Style x:Key="ChipOff" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#E4E8EC"/>
+            <Setter Property="TextColor" Value="Black"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="MinimumHeightRequest" Value="32"/>
+        </Style>
+        <Style x:Key="ChipOn" TargetType="Button" BasedOn="{StaticResource ChipOff}">
+            <Setter Property="BackgroundColor" Value="Blue"/>
+            <Setter Property="TextColor" Value="White"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- Intro + ask button -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="12,10" ColumnSpacing="10" BackgroundColor="#EEF3F7">
+            <VerticalStackLayout VerticalOptions="Center">
+                <Label Text="困っていることを相談しよう" FontSize="Medium" FontAttributes="Bold"/>
+                <Label Text="差別やバリア、手続きの悩みなど。同じ経験をしたろう者が答えてくれます。" FontSize="Small"/>
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="＋ 質問する" Clicked="OnAskClicked"
+                    BackgroundColor="DarkGreen" TextColor="White" FontAttributes="Bold" VerticalOptions="Center"/>
+        </Grid>
+
+        <!-- Search, category and sort -->
+        <VerticalStackLayout Grid.Row="1" Padding="12,8,12,0" Spacing="4">
+            <SearchBar x:Name="SearchBox" Placeholder="キーワードで探す（例：筆談、通訳、面接）"
+                       SearchButtonPressed="OnSearch"/>
+            <Label Text="カテゴリー" FontAttributes="Bold" FontSize="Small"/>
+            <FlexLayout x:Name="CategoryBar" Wrap="Wrap"/>
+            <FlexLayout x:Name="SortBar" Wrap="Wrap"/>
+            <Label x:Name="StatusLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+        </VerticalStackLayout>
+
+        <!-- Questions -->
+        <RefreshView Grid.Row="2" x:Name="Refresher" Refreshing="OnRefreshing">
+            <CollectionView x:Name="QuestionList" SelectionMode="Single" SelectionChanged="OnQuestionSelected">
+                <CollectionView.EmptyView>
+                    <Label x:Name="EmptyLabel" Text="まだ質問がありません。最初の質問をしてみましょう。"
+                           HorizontalOptions="Center" VerticalOptions="Center" Margin="20"/>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:QuestionSummary">
+                        <Border Margin="12,6" Padding="12,10" Stroke="LightGray">
+                            <VerticalStackLayout Spacing="3">
+                                <HorizontalStackLayout Spacing="6">
+                                    <Label Text="{Binding CategoryLabel}" FontSize="Small" TextColor="DarkBlue"/>
+                                    <Label Text="解決済み" IsVisible="{Binding Solved}" FontSize="Small" FontAttributes="Bold"
+                                           TextColor="White" BackgroundColor="DarkGreen" Padding="6,0"/>
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold"/>
+                                <Label Text="{Binding Excerpt}" FontSize="Small" TextColor="#444" MaxLines="2" LineBreakMode="TailTruncation"/>
+                                <HorizontalStackLayout Spacing="14">
+                                    <Label Text="{Binding AnswerText}" FontSize="Small" FontAttributes="Bold">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Unanswered}" Value="True">
+                                                <Setter Property="TextColor" Value="DarkOrange"/>
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding HelpfulText}" FontSize="Small"/>
+                                    <Label Text="{Binding MetaText}" FontSize="Small" TextColor="Gray"/>
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
 </ContentPage>

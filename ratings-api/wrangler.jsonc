@@ -1,0 +1,17 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Live at https://deafinformation-api.development-37b.workers.dev
+	"name": "deafinformation-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"observability": { "enabled": true },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "deafinformation-db",
+			"database_id": "36f87fb0-0383-436e-bba1-eb687bda4cfd",
+			"migrations_dir": "migrations"
+		}
+	]
+}

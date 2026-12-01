@@ -22,6 +22,41 @@ namespace DeafInformation
             Routing.RegisterRoute(nameof(Views.TroublePage), typeof(Views.TroublePage));
             Routing.RegisterRoute(nameof(Views.MedicinePage), typeof(Views.MedicinePage));
             Routing.RegisterRoute(nameof(Views.WelfarePage), typeof(Views.WelfarePage));
+            Routing.RegisterRoute(nameof(Views.SchoolPage), typeof(Views.SchoolPage));
+            Routing.RegisterRoute(nameof(Views.QuestionPage), typeof(Views.QuestionPage));
+            Routing.RegisterRoute(nameof(Views.AskQuestionPage), typeof(Views.AskQuestionPage));
+
+            SizeChanged += (_, _) => UpdateSidebarForWidth(Width); // phones/tablets; desktop windows are handled in App.xaml.cs
+            Navigated += (_, _) => CloseSidebarIfOverlay();
+        }
+
+        // ---- Sidebar (flyout) that adapts to the screen size ----
+
+        /// <summary>Windows at least this wide (in device-independent units) keep the sidebar pinned open.</summary>
+        private const double PinnedSidebarMinWidth = 800;
+
+        /// <summary>
+        /// Wide windows: sidebar always visible (Locked). Narrow windows and phones: sidebar hidden behind the ☰ button
+        /// and slides in over the page when opened (Flyout).
+        /// </summary>
+        public void UpdateSidebarForWidth(double width)
+        {
+            if (width <= 0)
+                return;
+
+            var wanted = width >= PinnedSidebarMinWidth ? FlyoutBehavior.Locked : FlyoutBehavior.Flyout;
+            if (FlyoutBehavior != wanted)
+            {
+                FlyoutBehavior = wanted;
+                FlyoutIsPresented = false;
+            }
+        }
+
+        /// <summary>After choosing a page from the slide-in sidebar, close it so the page is visible.</summary>
+        private void CloseSidebarIfOverlay()
+        {
+            if (FlyoutBehavior == FlyoutBehavior.Flyout)
+                FlyoutIsPresented = false;
         }
 
         async void GoToAbout(object sender, EventArgs e)
@@ -92,6 +127,10 @@ namespace DeafInformation
         async void GoToMed(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync(nameof(MedicinePage));
+        }
+        async void GoToSchool(object? sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync(nameof(SchoolPage));
         }
         async void GoToWelfare(object sender, EventArgs e)
         {

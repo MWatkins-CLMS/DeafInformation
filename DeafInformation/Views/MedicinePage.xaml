@@ -2,14 +2,28 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:DeafInformation.Models"
+             xmlns:views="clr-namespace:DeafInformation.Views"
              x:DataType="models:Entry"
              x:Class="DeafInformation.Views.MedicinePage"
              Title="MedicinePage">
+
+    <ContentPage.Resources>
+        <views:RatingToStarConverter x:Key="RatingToStar"/>
+        <Style x:Key="StarLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="TextColor" Value="Gold"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="VerticalOptions" Value="Center"/>
+        </Style>
+    </ContentPage.Resources>
 
     <CollectionView SelectionMode="Single" x:Name="MedicineLists" EmptyView="No Data Available">
         <CollectionView.Header>
             <VerticalStackLayout BackgroundColor="Blue" Padding="5">
                 <Label Text="Doctors" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+                <!-- Shown only when the ratings server can't be reached -->
+                <Label x:Name="StatusLabel" IsVisible="False" HorizontalOptions="Center"
+                       TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
             </VerticalStackLayout>
         </CollectionView.Header>
         <CollectionView.Footer>
@@ -18,7 +32,7 @@
             </VerticalStackLayout>
         </CollectionView.Footer>
         <CollectionView.ItemTemplate>
-            <DataTemplate>
+            <DataTemplate x:DataType="models:Medicine">
                 <Border Margin="10">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -31,7 +45,44 @@
                             <Label Text="{Binding StoreName}" FontSize="Medium" FontAttributes="Bold"/>
                             <Label Text="{Binding DoctorName}" FontSize="Medium" FontAttributes="Italic"/>
                             <Label Text="{Binding Location}"/>
-                            <Label Text="{Binding Reviews}"/>
+                            <!-- Everyone's average rating, from the shared ratings server -->
+                            <Label Text="{Binding AverageText}" FontAttributes="Bold" Margin="0,6,0,0"/>
+                            <Label Text="あなたの評価" FontSize="Small" Margin="0,4,0,0"/>
+                            <!-- Your own 5-star rating: tap a star to rate, tap the same star again to clear -->
+                            <HorizontalStackLayout Spacing="2"
+                                                   SemanticProperties.Description="{Binding RatingText}">
+                                <Label Style="{StaticResource StarLabel}"
+                                       Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=1}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="1"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Style="{StaticResource StarLabel}"
+                                       Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=2}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="2"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Style="{StaticResource StarLabel}"
+                                       Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=3}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="3"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Style="{StaticResource StarLabel}"
+                                       Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=4}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="4"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Style="{StaticResource StarLabel}"
+                                       Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=5}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="5"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Text="{Binding RatingText}" VerticalOptions="Center" Margin="8,0,0,0"/>
+                            </HorizontalStackLayout>
                         </VerticalStackLayout>
                     </Grid>
                 </Border>

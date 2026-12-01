@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DeafInformation.Views.AskQuestionPage"
+             Title="質問する">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="6" MaximumWidthRequest="800">
+
+            <!-- Privacy notice: people are writing about discrimination and personal situations -->
+            <Border BackgroundColor="#FFF6E0" Stroke="#E0B040" Padding="12,8">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="投稿する前に" FontAttributes="Bold"/>
+                    <Label FontSize="Small" Text="・本名、住所、電話番号、勤務先や学校の名前など、あなたや他の人がわかる情報は書かないでください。"/>
+                    <Label FontSize="Small" Text="・質問はだれでも読めます。ニックネームだけが表示されます。"/>
+                    <Label FontSize="Small" Text="・ほかの人を傷つける書き込みは、通報されると非表示になります。"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="ニックネーム" FontAttributes="Bold" Margin="0,8,0,0"/>
+            <Entry x:Name="NicknameEntry" Placeholder="例：たろう" MaxLength="30"/>
+
+            <Label Text="カテゴリー" FontAttributes="Bold" Margin="0,8,0,0"/>
+            <Picker x:Name="CategoryPicker" Title="選んでください"/>
+
+            <Label Text="タイトル（何に困っていますか？）" FontAttributes="Bold" Margin="0,8,0,0"/>
+            <Entry x:Name="TitleEntry" Placeholder="例：職場の会議で筆談を断られました" MaxLength="120"/>
+
+            <Label Text="くわしい内容" FontAttributes="Bold" Margin="0,8,0,0"/>
+            <Editor x:Name="BodyEditor" MaxLength="5000" HeightRequest="200" AutoSize="TextChanges"
+                    Placeholder="どんなことがあったか、何を試したか、どうなってほしいかを書くと、答えてもらいやすくなります。"/>
+
+            <Label x:Name="ErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4" Margin="0,8,0,0"/>
+
+            <Button x:Name="SubmitButton" Text="質問を投稿する" Clicked="OnSubmitClicked" Margin="0,12,0,0"
+                    BackgroundColor="DarkGreen" TextColor="White" FontAttributes="Bold"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

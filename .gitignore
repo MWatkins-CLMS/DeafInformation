@@ -409,3 +409,6 @@ CLAUDE.local.md
 .dev.vars
 .dev.vars.*
 .cloudflare/
+
+# Cloudflare Worker build output (made by `wrangler deploy --dry-run --outdir dist`)
+ratings-api/dist/

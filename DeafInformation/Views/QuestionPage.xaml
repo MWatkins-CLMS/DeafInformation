@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             x:Class="DeafInformation.Views.QuestionPage"
+             Title="質問">
+
+    <ContentPage.Resources>
+        <!-- Small grey buttons under each post (役に立った, 通報, 削除 ...) -->
+        <Style x:Key="PostAction" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#E4E8EC"/>
+            <Setter Property="TextColor" Value="Black"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,2"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="MinimumHeightRequest" Value="30"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8" MaximumWidthRequest="900">
+
+            <Label x:Name="StatusLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+
+            <!-- QUESTION -->
+            <VerticalStackLayout x:Name="QuestionSection" IsVisible="False" Spacing="6">
+                <HorizontalStackLayout Spacing="6">
+                    <Label x:Name="CategoryLabel" FontSize="Small" TextColor="DarkBlue"/>
+                    <Label x:Name="SolvedBadge" Text="解決済み" FontSize="Small" FontAttributes="Bold"
+                           TextColor="White" BackgroundColor="DarkGreen" Padding="6,0"/>
+                </HorizontalStackLayout>
+                <Label x:Name="TitleLabel" FontSize="Large" FontAttributes="Bold"/>
+                <Label x:Name="QuestionMetaLabel" FontSize="Small" TextColor="Gray"/>
+                <Label x:Name="BodyLabel" Margin="0,4"/>
+                <HorizontalStackLayout>
+                    <Button x:Name="QuestionHelpfulButton" Style="{StaticResource PostAction}" Clicked="OnQuestionHelpfulClicked"/>
+                    <Button Text="通報" Style="{StaticResource PostAction}" Clicked="OnReportQuestionClicked"/>
+                    <Button x:Name="DeleteQuestionButton" Text="この質問を削除" Style="{StaticResource PostAction}" Clicked="OnDeleteQuestionClicked"/>
+                </HorizontalStackLayout>
+
+                <BoxView HeightRequest="1" Color="LightGray" Margin="0,8"/>
+                <Label x:Name="AnswerCountLabel" FontSize="Medium" FontAttributes="Bold"/>
+            </VerticalStackLayout>
+
+            <!-- ANSWERS (the solved one, if any, comes first) -->
+            <VerticalStackLayout x:Name="AnswerList" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:ForumAnswer">
+                        <Border Padding="12,10" Stroke="LightGray">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding Accepted}" Value="True">
+                                    <Setter Property="Stroke" Value="DarkGreen"/>
+                                    <Setter Property="StrokeThickness" Value="2"/>
+                                    <Setter Property="BackgroundColor" Value="#EEF8EE"/>
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="✓ この回答で解決しました" IsVisible="{Binding Accepted}"
+                                       FontAttributes="Bold" TextColor="DarkGreen"/>
+                                <Label Text="{Binding Body}"/>
+                                <Label Text="{Binding MetaText}" FontSize="Small" TextColor="Gray"/>
+                                <FlexLayout Wrap="Wrap">
+                                    <Button Text="{Binding HelpfulButtonText}" Style="{StaticResource PostAction}" Clicked="OnAnswerHelpfulClicked"/>
+                                    <Button Text="{Binding AcceptButtonText}" IsVisible="{Binding CanAccept}" Style="{StaticResource PostAction}" Clicked="OnAcceptClicked"/>
+                                    <Button Text="通報" Style="{StaticResource PostAction}" Clicked="OnReportAnswerClicked"/>
+                                    <Button Text="削除" IsVisible="{Binding Mine}" Style="{StaticResource PostAction}" Clicked="OnDeleteAnswerClicked"/>
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- ANSWER FORM -->
+            <VerticalStackLayout x:Name="AnswerForm" IsVisible="False" Spacing="6" Margin="0,12,0,0">
+                <Label Text="回答する" FontSize="Medium" FontAttributes="Bold"/>
+                <Label FontSize="Small" TextColor="#7A5A00"
+                       Text="あなたの経験や、うまくいった方法を教えてください。個人がわかる情報は書かないでください。"/>
+                <Entry x:Name="NicknameEntry" Placeholder="ニックネーム" MaxLength="30"/>
+                <Editor x:Name="AnswerEditor" Placeholder="回答を書く" MaxLength="5000" HeightRequest="140" AutoSize="TextChanges"/>
+                <Label x:Name="AnswerErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+                <Button x:Name="SubmitAnswerButton" Text="回答を投稿する" Clicked="OnSubmitAnswerClicked"
+                        BackgroundColor="DarkGreen" TextColor="White" FontAttributes="Bold"/>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:DeafInformation.Models"
+             xmlns:views="clr-namespace:DeafInformation.Views"
+             x:Class="DeafInformation.Views.Controls.EventListView">
+
+    <!-- Shared by EventPage (イベント) and CareerPage (仕事): map area, filters, and a rated event list.
+         Each page supplies its own events and categories through Setup() in EventListView.xaml.cs. -->
+
+    <ContentView.Resources>
+        <views:RatingToStarConverter x:Key="RatingToStar"/>
+        <Style x:Key="StarLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="TextColor" Value="Gold"/>
+            <Setter Property="Padding" Value="2,0"/>
+            <Setter Property="VerticalOptions" Value="Center"/>
+        </Style>
+        <!-- Filter "chip" buttons. EventPage.xaml.cs switches them between these two looks. -->
+        <Style x:Key="ChipOff" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#E4E8EC"/>
+            <Setter Property="TextColor" Value="Black"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="MinimumHeightRequest" Value="32"/>
+        </Style>
+        <Style x:Key="ChipOn" TargetType="Button" BasedOn="{StaticResource ChipOff}">
+            <Setter Property="BackgroundColor" Value="Blue"/>
+            <Setter Property="TextColor" Value="White"/>
+            <Setter Property="FontAttributes" Value="Bold"/>
+        </Style>
+    </ContentView.Resources>
+
+    <!-- Row 0: map (stays in place); Row 1: filters; Row 2: the event list (scrolls) -->
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!-- MAP AREA: reserved space for the map. When the map API is ready, put the map control
+             inside MapHost (see ShowMap in EventPage.xaml.cs). Everything inside MapHost is a placeholder. -->
+        <Border Grid.Row="0" HeightRequest="200" Margin="10,10,10,0"
+                Stroke="LightGray" StrokeThickness="1" BackgroundColor="#EEF3F7">
+            <ContentView x:Name="MapHost">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="4">
+                    <Label Text="🗺" FontSize="32" HorizontalOptions="Center"/>
+                    <Label Text="地図（準備中）" FontSize="Medium" FontAttributes="Bold" HorizontalOptions="Center"/>
+                    <Label x:Name="MapPlaceholderDetail" FontSize="Small" TextColor="Gray" HorizontalOptions="Center"/>
+                    <!-- TEMPORARY: stands in for dragging the map until the real map exists. Goes away with the placeholder. -->
+                    <Label Text="地図の表示範囲（仮）" FontSize="Small" HorizontalOptions="Center" Margin="0,6,0,0"/>
+                    <FlexLayout x:Name="MapPreviewBar" Wrap="Wrap" JustifyContent="Center"/>
+                </VerticalStackLayout>
+            </ContentView>
+        </Border>
+
+        <!-- FILTERS: a one-line bar that opens and closes the filter panel. Closed by default to leave room for the list;
+             the bar always shows which filters are on, so nothing is hidden from the user. -->
+        <VerticalStackLayout Grid.Row="1" Padding="10,8,10,0" Spacing="2">
+            <Border Stroke="LightGray" StrokeThickness="1" BackgroundColor="#F4F6F8" Padding="10,6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <!-- Tapping the text also opens/closes the panel (a shortcut; the button is the accessible control) -->
+                    <VerticalStackLayout VerticalOptions="Center" BackgroundColor="Transparent">
+                        <VerticalStackLayout.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnFilterBarTapped"/>
+                        </VerticalStackLayout.GestureRecognizers>
+                        <Label Text="絞り込み" FontAttributes="Bold"/>
+                        <Label x:Name="FilterSummaryLabel" FontSize="Small" TextColor="DarkBlue" LineBreakMode="TailTruncation"/>
+                    </VerticalStackLayout>
+                    <Button x:Name="FilterToggleButton" Grid.Column="1" Clicked="OnFilterToggleClicked"
+                            Style="{StaticResource ChipOff}" Margin="0" VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <VerticalStackLayout x:Name="FilterPanel" IsVisible="False" Spacing="2" Padding="0,6,0,0">
+                <Label Text="ろう者にやさしい度" FontAttributes="Bold"/>
+                <FlexLayout x:Name="RatingFilterBar" Wrap="Wrap"/>
+                <Label Text="イベントの種類（複数選択できます）" FontAttributes="Bold"/>
+                <FlexLayout x:Name="TypeFilterBar" Wrap="Wrap"/>
+                <Label Text="手話通訳" FontAttributes="Bold"/>
+                <FlexLayout x:Name="InterpreterFilterBar" Wrap="Wrap"/>
+            </VerticalStackLayout>
+
+            <Label x:Name="ResultCountLabel" FontSize="Small" TextColor="Gray"/>
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="2" SelectionMode="Single" x:Name="EventLists" EmptyView="条件に合うイベントはありません">
+            <CollectionView.Header>
+                <VerticalStackLayout BackgroundColor="Blue" Padding="5" Margin="0,10,0,0">
+                    <Label x:Name="ListHeaderLabel" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+                    <!-- Shown only when the ratings server can't be reached -->
+                    <Label x:Name="StatusLabel" IsVisible="False" HorizontalOptions="Center"
+                           TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.Footer>
+                <VerticalStackLayout Background="Blue" Padding="5">
+                    <Label Text="Return to home" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+                </VerticalStackLayout>
+            </CollectionView.Footer>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:EventInfo">
+                    <Border Margin="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width=".2*"/>
+                                <ColumnDefinition Width=".8*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <VerticalStackLayout Grid.Column="1" Grid.Row="0" VerticalOptions="Start">
+                                <Label Text="{Binding Title}" FontSize="Medium" FontAttributes="Bold"/>
+                                <Label Text="{Binding TypesText}" FontSize="Small" TextColor="DarkBlue"/>
+                                <!-- Badge, only on events that provide a sign language interpreter -->
+                                <Label Text="手話通訳あり" IsVisible="{Binding HasInterpreter}"
+                                       FontSize="Small" FontAttributes="Bold" TextColor="White" BackgroundColor="DarkGreen"
+                                       Padding="8,2" Margin="0,2" HorizontalOptions="Start"/>
+                                <Label Text="{Binding DateText}" FontSize="Medium"/>
+                                <Label Text="{Binding Organizer}" FontAttributes="Italic"/>
+                                <Label Text="{Binding PlaceText}"/>
+                                <!-- Participants' average deaf-friendliness rating, from the shared ratings server -->
+                                <Label FontAttributes="Bold" Margin="0,6,0,0">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="ろう者にやさしい度　"/>
+                                            <Span Text="{Binding AverageText}"/>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Label Text="あなたの評価" FontSize="Small" Margin="0,4,0,0"/>
+                                <!-- Your own 5-star rating: tap a star to rate, tap the same star again to clear -->
+                                <HorizontalStackLayout Spacing="2"
+                                                       SemanticProperties.Description="{Binding RatingText}">
+                                    <Label Style="{StaticResource StarLabel}"
+                                           Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=1}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="1"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Style="{StaticResource StarLabel}"
+                                           Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=2}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="2"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Style="{StaticResource StarLabel}"
+                                           Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=3}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="3"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Style="{StaticResource StarLabel}"
+                                           Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=4}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="4"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Style="{StaticResource StarLabel}"
+                                           Text="{Binding Rating, Converter={StaticResource RatingToStar}, ConverterParameter=5}">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStarTapped" CommandParameter="5"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label Text="{Binding RatingText}" VerticalOptions="Center" Margin="8,0,0,0"/>
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentView>

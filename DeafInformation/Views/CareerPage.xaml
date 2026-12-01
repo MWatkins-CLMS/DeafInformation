@@ -1,19 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage x:Class="DeafInformation.Views.CareerPage"
-             Title="CareerPage"
-             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:models="clr-namespace:DeafInformation.Models">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-        <Label Text="ろう者の向け"/>
-        <Label Text="仕事の探す・困った"/>
+             xmlns:controls="clr-namespace:DeafInformation.Views.Controls"
+             x:Class="DeafInformation.Views.CareerPage"
+             Title="仕事">
 
-        <Label Text="___________________"/>
-        <Label Text="聴覚者向け"/>
-        <Label Text="聴覚者からろう者に手伝い方"/>
-    </VerticalStackLayout>
+    <!-- Earlier planning notes for this page (kept from the original placeholder):
+           ろう者の向け: 仕事の探す・困った
+           聴覚者向け: 聴覚者からろう者に手伝い方 -->
+
+    <!-- Work / professional events: the same map, filters and rated list as the Event page (shared EventListView). -->
+    <controls:EventListView x:Name="EventList"/>
 </ContentPage>

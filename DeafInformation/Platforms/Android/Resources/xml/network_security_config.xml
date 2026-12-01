@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets the Android emulator reach the local ratings API (`npm run dev` in /ratings-api) over plain HTTP.
+     10.0.2.2 is the emulator's address for the development PC; every other host still requires HTTPS. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

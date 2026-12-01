@@ -6,6 +6,7 @@
     xmlns:views="clr-namespace:DeafInformation.Views"
     Title="DeafInformation"
     FlyoutBehavior="Locked">
+    <!-- FlyoutBehavior switches between Locked (wide windows) and Flyout (narrow windows/phones) in AppShell.xaml.cs -->
 
     <Shell.FlyoutHeader>
         <VerticalStackLayout>
@@ -29,6 +30,7 @@
     <MenuFlyoutItem Text="政府" Clicked="GoToGov"/>
     <MenuFlyoutItem Text="福祉" Clicked="GoToWelfare"/>
     <MenuFlyoutItem Text="子育て" Clicked="GoToChild"/>
+    <MenuFlyoutItem Text="学校" Clicked="GoToSchool"/>
     <MenuFlyoutItem Text="イベント" Clicked="GoToEvent"/>
     <MenuFlyoutItem Text="体験" Clicked="GoToTrial"/>
     <MenuFlyoutItem Text="病気" Clicked="GoToMed"/>
