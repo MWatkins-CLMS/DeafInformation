@@ -8,10 +8,11 @@ namespace DeafInformation
         {
             InitializeComponent();
 
-            Routing.RegisterRoute(nameof(Views.AboutPage), typeof(Views.AboutPage));
+            // AboutPage is NOT registered here: it's a root ShellContent (the ManoLink tab, Route="AboutPage" in AppShell.xaml).
             Routing.RegisterRoute(nameof(Views.CareerPage), typeof(Views.CareerPage));
             Routing.RegisterRoute(nameof(Views.ChildRaisingPage), typeof(Views.ChildRaisingPage));
-            Routing.RegisterRoute(nameof(Views.EntryPage), typeof(Views.EntryPage));
+            // EntryPage is NOT registered here: it's the root ShellContent (Route="EntryPage" in AppShell.xaml).
+            // Registering it too would let it be pushed as a duplicate page on top of the stack.
             Routing.RegisterRoute(nameof(Views.EventPage), typeof(Views.EventPage));
             Routing.RegisterRoute(nameof(Views.ExperiencePage), typeof(Views.ExperiencePage));
             Routing.RegisterRoute(nameof(Views.GovernmentPage), typeof(Views.GovernmentPage));
@@ -59,19 +60,20 @@ namespace DeafInformation
                 FlyoutIsPresented = false;
         }
 
-        async void GoToAbout(object sender, EventArgs e)
+        /// <summary>Opens the ManoLink (About) tab. Absolute route ("//"), like GoToEntry, so it never stacks a duplicate.</summary>
+        async void GoToAbout(object? sender, EventArgs e)
         {
-            await Shell.Current.GoToAsync(nameof(AboutPage));
+            await Shell.Current.GoToAsync($"//{nameof(AboutPage)}");
         }
 
-        async void GoToEntry(object sender, EventArgs e)
+        /// <summary>
+        /// トップページへ戻す: always go back to the start page (EntryPage), from anywhere.
+        /// "//EntryPage" is an absolute route to the root ShellContent, so it clears every page opened on top
+        /// instead of stacking another EntryPage (the old relative route could throw Shell's relative-routing exception).
+        /// </summary>
+        async void GoToEntry(object? sender, EventArgs e)
         {
-            if (CurrentPage is EntryPage)
-            {
-               //nothing going on here//
-            }
-            else { await Shell.Current.GoToAsync(nameof(EntryPage)); }
-            
+            await Shell.Current.GoToAsync($"//{nameof(EntryPage)}");
         }
 
         async void GoToHome(object sender, EventArgs e)

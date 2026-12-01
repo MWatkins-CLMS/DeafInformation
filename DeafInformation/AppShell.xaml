@@ -21,8 +21,10 @@
     <Shell.FlyoutBackgroundColor>
         <Color>teal</Color>
     </Shell.FlyoutBackgroundColor>
-    <ShellContent 
+    <!-- The app's start page. Route="EntryPage" lets トップページへ戻す jump straight back here with "//EntryPage". -->
+    <ShellContent
                   ContentTemplate="{DataTemplate views:EntryPage}"
+                  Route="EntryPage"
                   FlyoutItemIsVisible="False"
                   />
     <MenuFlyoutItem Text="仕事" Clicked="GoToCareer"/>
@@ -42,10 +44,13 @@
 
     <MenuFlyoutSeparator/>
     
+    <!-- ManoLink (About) page. Hidden as a tab and opened through the menu item below with "//AboutPage" (GoToAbout),
+         so it always shows the About page itself, even if other pages were opened on top of it earlier. -->
     <ShellContent Title="ManoLink"
               ContentTemplate="{DataTemplate views:AboutPage}"
               Route="AboutPage"
-              FlyoutItemIsVisible="True"/>
+              FlyoutItemIsVisible="False"/>
+    <MenuFlyoutItem Text="ManoLink" Clicked="GoToAbout"/>
     <MenuFlyoutItem Text="トップページへ戻す" Clicked="GoToEntry"/>
 
 </Shell>
