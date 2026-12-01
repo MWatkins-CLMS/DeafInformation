@@ -399,3 +399,13 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Claude Code
+.claude/
+CLAUDE.local.md
+
+# Cloudflare (Wrangler / cf CLI)
+.wrangler/
+.dev.vars
+.dev.vars.*
+.cloudflare/
