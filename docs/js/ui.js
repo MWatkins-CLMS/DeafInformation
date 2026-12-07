@@ -80,3 +80,27 @@ export function timeAgo(unixSeconds) {
 	if (age < 86400 * 30) return `${Math.floor(age / 86400)}日前`;
 	return jpDate(unixSeconds);
 }
+
+/**
+ * Number of columns for n buttons when at most max fit side by side: all in one row if they fit,
+ * otherwise the largest number that divides n evenly (6 → 3×2 or 2×3), so every row is full.
+ * When n has no such divisor (5, 7, …), rows as even as possible (5 → 3 + 2), the last row centred.
+ */
+export function tileColumns(n, max) {
+	if (n <= max) return n;
+	for (let c = max; c >= 2; c--) if (n % c === 0) return c;
+	const rows = Math.ceil(n / max);
+	return Math.ceil(n / rows);
+}
+
+/** Sets --cols on every .tiles group on the page, from the width available and the button width. */
+export function arrangeTiles() {
+	for (const t of document.querySelectorAll(".tiles")) {
+		const cs = getComputedStyle(t);
+		const w = parseFloat(cs.getPropertyValue("--tile-w"));
+		const gap = parseFloat(cs.getPropertyValue("--gap"));
+		const room = t.parentElement.clientWidth - 24; // the group's side padding
+		const max = Math.max(1, Math.floor((room + gap) / (w + gap)));
+		t.style.setProperty("--cols", tileColumns(t.children.length, max));
+	}
+}

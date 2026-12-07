@@ -2,7 +2,7 @@
 // Pages are addressed with the URL hash, e.g. #/events?category=experience, so they work on GitHub Pages
 // with no server setup and can be bookmarked and shared.
 
-import { h, mount } from "./ui.js";
+import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
 import { homePage, topicMenuPage, infoPage, aboutPage, TOPICS } from "./views/home.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
@@ -92,6 +92,7 @@ async function render() {
 	titleEl.textContent = title ?? el.dataset.title ?? "マノリンク";
 	document.title = `${titleEl.textContent} | マノリンク`;
 	mount(view, el);
+	arrangeTiles();
 	window.scrollTo(0, 0);
 	view.focus({ preventScroll: true });
 }
@@ -125,6 +126,13 @@ function buildAccountButtons() {
 }
 // Signed in or out (here, or the server said the session expired): redraw the buttons and the page.
 window.addEventListener("auth-changed", () => { buildAccountButtons(); render(); });
+
+// Re-arrange button groups whenever the page area changes width (window resized, phone turned sideways).
+let lastWidth = 0;
+new ResizeObserver(([entry]) => {
+	const w = Math.round(entry.contentRect.width);
+	if (w !== lastWidth) { lastWidth = w; arrangeTiles(); }
+}).observe(view);
 
 buildNav();
 buildAccountButtons();

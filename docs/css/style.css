@@ -134,9 +134,20 @@ details.card summary { cursor: pointer; font-weight: bold; }
 .btn:hover { filter: brightness(1.08); }
 .btn.primary { background: var(--brand-blue); color: #fff; font-weight: bold; }
 .btn:disabled { opacity: .6; cursor: default; }
-.tiles { display: flex; flex-wrap: wrap; gap: 0; padding: 8px; }
-.tiles .btn { width: 250px; min-height: 100px; margin: 20px; font-size: var(--fs-body); }
-.tiles.wide .btn { width: 380px; min-height: 60px; }
+/* Groups of content buttons, centred in an even grid (6 buttons: 6×1, 3×2, 2×3 or 1×6, by screen width).
+   arrangeTiles() in ui.js picks the number of columns (--cols); the max-width below makes the rows wrap there. */
+.tiles {
+	--tile-w: 250px; --gap: 20px;
+	display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); padding: 20px 12px; margin: 0 auto;
+	max-width: calc(var(--cols, 99) * (var(--tile-w) + var(--gap)) - var(--gap) + 24px);
+}
+.tiles .btn { width: var(--tile-w); max-width: 100%; min-height: 100px; margin: 0; font-size: var(--fs-body); }
+.tiles.wide { --tile-w: 380px; }
+.tiles.wide .btn { min-height: 60px; }
+@media (max-width: 599px) {
+	.tiles { --tile-w: 150px; --gap: 12px; }
+	.tiles.wide { --tile-w: 300px; }
+}
 .center { text-align: center; }
 .muted { color: var(--text-muted); }
 .small { font-size: var(--fs-small); }
