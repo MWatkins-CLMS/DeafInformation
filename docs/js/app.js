@@ -16,8 +16,7 @@ import { auth, currentUser } from "./api.js";
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
 const NAV = [
 	{ label: "仕事", href: "#/career", icon: "work" },
-	{ label: "行政", href: "#/gov", icon: "government" },
-	{ label: "福祉", href: "#/gov/Welfare", icon: "welfare", sub: true, aria: "行政 の中の 福祉" },
+	{ label: "行政", href: "#/gov", icon: "government", children: [{ label: "福祉", href: "#/gov/Welfare", icon: "welfare" }] },
 	{ label: "子育て", href: "#/child", icon: "family" },
 	{ label: "学校", href: "#/school", icon: "school" },
 	{ label: "イベント", href: "#/events", icon: "event" },
@@ -56,24 +55,70 @@ const titleEl = document.getElementById("page-title");
 
 function buildNav() {
 	const nav = document.getElementById("nav");
-	mount(nav, NAV.map((n) => n.sep
-		? h("div", { class: "sep", "aria-hidden": "true" })
-		: h("a", { href: n.href, class: n.sub ? "sub" : null, "aria-label": n.aria ?? null },
-			icon(n.icon),
-			h("span", {}, n.label))));
+	const tab = (n) => h("a", { class: "tab", href: n.href }, icon(n.icon), h("span", {}, n.label));
+	mount(nav, NAV.map((n) => n.sep ? h("div", { class: "sep", "aria-hidden": "true" })
+		: n.children ? tabWithMenu(n, tab(n))
+		: tab(n)));
 }
+
+// ---- Dropdown under a tab (行政 → 福祉). Hover opens it; the ▾ button opens it for touch screens and keyboards. ----
+// The menu is positioned "fixed" under its tab, so the sideways-scrolling tab row on phones doesn't cut it off.
+let openMenu = null;
+function tabWithMenu(n, link) {
+	const id = `menu-${n.href.slice(2)}`;
+	const menu = h("div", { class: "dropdown", id, hidden: true },
+		n.children.map((c) => h("a", { class: "dropdown-item", href: c.href }, icon(c.icon), h("span", {}, c.label))));
+	const caret = h("button", {
+		class: "caret", type: "button", "aria-expanded": "false", "aria-controls": id, "aria-label": `${n.label}のメニュー`,
+		// A click right after the mouse opened it by hovering keeps it open (instead of closing it again).
+		onclick: () => { if (openedByHover) openedByHover = false; else if (group.classList.contains("open")) close(); else open(); },
+	}, h("span", { "aria-hidden": "true" }, "▾"));
+	const group = h("div", { class: "tab-group" }, link, caret, menu);
+
+	function open() {
+		if (openMenu && openMenu !== close) openMenu();
+		const r = group.getBoundingClientRect();
+		menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 190))}px`;
+		menu.style.top = `${r.bottom}px`;
+		menu.hidden = false;
+		group.classList.add("open");
+		caret.setAttribute("aria-expanded", "true");
+		openMenu = close;
+	}
+	function close() {
+		openedByHover = false;
+		menu.hidden = true;
+		group.classList.remove("open");
+		caret.setAttribute("aria-expanded", "false");
+		if (openMenu === close) openMenu = null;
+	}
+	let leaveTimer = 0, openedByHover = false;
+	group.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(leaveTimer); if (menu.hidden) { open(); openedByHover = true; } } });
+	group.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leaveTimer = setTimeout(close, 150); });
+	group.addEventListener("focusout", (e) => { if (!group.contains(e.relatedTarget)) close(); });
+	group.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); caret.focus(); } });
+	return group;
+}
+const closeMenus = () => openMenu?.();
+window.addEventListener("scroll", closeMenus, { passive: true });
+document.getElementById("nav").addEventListener("scroll", closeMenus, { passive: true });
+document.addEventListener("click", (e) => { if (!e.target.closest(".tab-group")) closeMenus(); });
 
 function highlightNav(path) {
 	for (const a of document.querySelectorAll(".account-buttons a, .manolink-button")) {
 		if (a.getAttribute("href") === "#/" + path) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 	}
-	for (const a of document.querySelectorAll("#nav a")) {
+	// Tabs: "page" on the tab of this exact page; "true" on the tab whose section this page is in (行政 on 福祉).
+	for (const a of document.querySelectorAll("#nav .tab")) {
 		const target = a.getAttribute("href").slice(2);
-		const active = target === path || (target && !target.includes("/") && path.startsWith(target + "/") && !NAV.some((n) => n.href === "#/" + path));
-		if (active) {
-			a.setAttribute("aria-current", "page");
+		const current = target === path ? "page" : target && path.startsWith(target + "/") ? "true" : null;
+		if (current) {
+			a.setAttribute("aria-current", current);
 			a.scrollIntoView({ block: "nearest", inline: "nearest" }); // keep the current tab visible when the row scrolls (phones)
 		} else a.removeAttribute("aria-current");
+	}
+	for (const a of document.querySelectorAll("#nav .dropdown-item")) {
+		if (a.getAttribute("href") === "#/" + path) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 	}
 }
 
@@ -82,6 +127,7 @@ async function render() {
 	const params = new URLSearchParams(query || "");
 	const route = ROUTES.find(([re]) => re.test(path));
 	highlightNav(path);
+	closeMenus();
 	document.body.classList.toggle("home", path === ""); // the top page has its banner instead of a page title
 
 	if (!route) {

@@ -74,17 +74,38 @@ details.card summary { cursor: pointer; font-weight: bold; }
 
 /* Tabs: wrap onto a second row when they do not fit; on phones, one row that scrolls sideways */
 .tabs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px; padding: 0 12px; }
-.tabs a {
+.tabs .tab {
 	flex: 0 0 auto; color: var(--text); text-decoration: none; font-size: 16px; white-space: nowrap;
 	padding: 10px 9px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent;
+	display: inline-flex; align-items: center; gap: 5px;
 }
-.tabs a { display: inline-flex; align-items: center; gap: 5px; }
 .tabs .icon { flex: 0 0 auto; width: 22px; height: 22px; }
-.tabs a:not([aria-current="page"]) svg.icon { color: var(--accent-text); } /* icons in the brand colour; the current tab's in text colour */
-.tabs a:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-.tabs a[aria-current="page"] { background: var(--page-bg); border-bottom-color: var(--brand-blue); font-weight: bold; }
-.tabs a.sub { color: var(--sidebar-sub); }
-.tabs a.sub::before { content: "└ "; }
+.tabs .tab:not([aria-current]) svg.icon, .dropdown-item svg.icon { color: var(--accent-text); } /* icons in the brand colour; the current tab's in text colour */
+.tabs .tab:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tabs .tab[aria-current] { background: var(--page-bg); border-bottom-color: var(--brand-blue); font-weight: bold; }
+
+/* A tab with a dropdown (行政 → 福祉): opens on hover, or with the ▾ button (touch and keyboard) */
+.tab-group { display: inline-flex; align-items: stretch; flex: 0 0 auto; }
+.tab-group .tab { padding-right: 3px; border-radius: 8px 0 0 0; }
+.tab-group .caret {
+	background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0 8px 0 0; color: var(--text);
+	padding: 10px 8px 9px 3px; cursor: pointer; font-size: 13px; line-height: 1;
+}
+.tab-group .caret:hover, .tab-group.open .caret { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tab-group .tab[aria-current] + .caret { background: var(--page-bg); border-bottom-color: var(--brand-blue); }
+.tab-group .caret span { display: inline-block; transition: transform .15s; }
+.tab-group.open .caret span { transform: rotate(180deg); }
+.dropdown {
+	position: fixed; z-index: 1200; min-width: 170px; padding: 6px;
+	background: var(--surface-bg); border: 1px solid var(--surface-border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.22);
+}
+.dropdown[hidden] { display: none; }
+.dropdown-item {
+	display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px;
+	color: var(--text); text-decoration: none; white-space: nowrap;
+}
+.dropdown-item:hover, .dropdown-item:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.dropdown-item[aria-current] { font-weight: bold; background: color-mix(in srgb, var(--brand-blue) 16%, transparent); }
 .tabs .sep { flex: 0 0 1px; align-self: center; height: 22px; margin: 0 4px; background: color-mix(in srgb, var(--text) 25%, transparent); }
 
 .page-title { font-size: 26px; margin: 0; padding: 14px 20px 6px; }
@@ -117,7 +138,8 @@ details.card summary { cursor: pointer; font-weight: bold; }
 	.header-row { padding: 6px 12px 2px; }
 	.brand img { width: 32px; height: 32px; }
 	.brand span { font-size: 20px; }
-	.tabs a { padding: 9px 11px 8px; }
+	.tabs .tab { padding: 9px 11px 8px; }
+	.tab-group .tab { padding-right: 3px; }
 	.page-title { font-size: 22px; padding: 12px 14px 4px; }
 }
 @media (max-width: 400px) {
