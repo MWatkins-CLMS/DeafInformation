@@ -76,13 +76,16 @@ details.card summary { cursor: pointer; font-weight: bold; }
 .tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; padding: 0 12px; }
 .tabs a {
 	flex: 0 0 auto; color: var(--text); text-decoration: none; font-size: 16px; white-space: nowrap;
-	padding: 10px 14px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent;
+	padding: 10px 9px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent;
 }
+.tabs a { display: inline-flex; align-items: center; gap: 5px; }
+.tabs .icon { flex: 0 0 auto; width: 22px; height: 22px; }
+.tabs a:not([aria-current="page"]) svg.icon { color: var(--accent-text); } /* icons in the brand colour; the current tab's in text colour */
 .tabs a:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .tabs a[aria-current="page"] { background: var(--page-bg); border-bottom-color: var(--brand-blue); font-weight: bold; }
 .tabs a.sub { color: var(--sidebar-sub); }
 .tabs a.sub::before { content: "└ "; }
-.tabs .sep { flex: 0 0 1px; align-self: center; height: 22px; margin: 0 6px; background: color-mix(in srgb, var(--text) 25%, transparent); }
+.tabs .sep { flex: 0 0 1px; align-self: center; height: 22px; margin: 0 4px; background: color-mix(in srgb, var(--text) 25%, transparent); }
 
 .page-title { font-size: 26px; margin: 0; padding: 14px 20px 6px; }
 #view { padding: 0 0 40px; outline: none; }

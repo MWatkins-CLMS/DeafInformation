@@ -3,6 +3,7 @@
 // with no server setup and can be bookmarked and shared.
 
 import { h, mount } from "./ui.js";
+import { icon } from "./icons.js";
 import { homePage, topicMenuPage, infoPage, aboutPage, TOPICS } from "./views/home.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
@@ -13,19 +14,19 @@ import { auth, currentUser } from "./api.js";
 
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
 const NAV = [
-	{ label: "仕事", href: "#/career" },
-	{ label: "行政", href: "#/gov" },
-	{ label: "福祉", href: "#/gov/Welfare", sub: true, aria: "行政 の中の 福祉" },
-	{ label: "子育て", href: "#/child" },
-	{ label: "学校", href: "#/school" },
-	{ label: "イベント", href: "#/events" },
-	{ label: "医療", href: "#/medicine" },
-	{ label: "ニュース", href: "#/news" },
+	{ label: "仕事", href: "#/career", icon: "work" },
+	{ label: "行政", href: "#/gov", icon: "government" },
+	{ label: "福祉", href: "#/gov/Welfare", icon: "welfare", sub: true, aria: "行政 の中の 福祉" },
+	{ label: "子育て", href: "#/child", icon: "family" },
+	{ label: "学校", href: "#/school", icon: "school" },
+	{ label: "イベント", href: "#/events", icon: "event" },
+	{ label: "医療", href: "#/medicine", icon: "medical" },
+	{ label: "ニュース", href: "#/news", icon: "news" },
 	{ sep: true },
-	{ label: "困っている", href: "#/trouble" },
+	{ label: "困っている", href: "#/trouble", icon: "help" },
 	{ sep: true },
-	{ label: "ManoLink", href: "#/about" },
-	{ label: "トップページへ戻す", href: "#/" },
+	{ label: "ManoLink", href: "#/about", logo: true }, // the マノリンク logo itself
+	{ label: "トップページへ戻す", href: "#/", icon: "home" },
 ];
 
 // ---- Routes: [pattern, title, render(params, query)] ----
@@ -57,7 +58,9 @@ function buildNav() {
 	const nav = document.getElementById("nav");
 	mount(nav, NAV.map((n) => n.sep
 		? h("div", { class: "sep", "aria-hidden": "true" })
-		: h("a", { href: n.href, class: n.sub ? "sub" : null, "aria-label": n.aria ?? null }, n.label)));
+		: h("a", { href: n.href, class: n.sub ? "sub" : null, "aria-label": n.aria ?? null },
+			n.logo ? h("img", { class: "icon", src: "img/logo.png", alt: "", width: 22, height: 22 }) : icon(n.icon),
+			h("span", {}, n.label))));
 }
 
 function highlightNav(path) {
