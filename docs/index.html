@@ -13,13 +13,13 @@
 	<meta name="description" content="ろう者・難聴者のための情報サイト。行政、子育て、仕事、イベント、医療の情報と、困りごとの相談。">
 	<link rel="icon" type="image/png" href="img/logo.png">
 	<link rel="stylesheet" href="lib/leaflet/leaflet.css">
-	<link rel="stylesheet" href="css/style.css?v=21429dffc6">
+	<link rel="stylesheet" href="css/style.css?v=7f674fc310">
 	<!-- Version tags (?v=...) and the import map are written by docs/tools/stamp-versions.mjs: run it after changing any file in js/ or css/. -->
 	<script type="importmap">
 	{
 		"imports": {
 			"./js/api.js": "./js/api.js?v=1024e6e880",
-			"./js/app.js": "./js/app.js?v=cc1ff86b36",
+			"./js/app.js": "./js/app.js?v=7fc740ae55",
 			"./js/data.js": "./js/data.js?v=b0c1322d0f",
 			"./js/icons.js": "./js/icons.js?v=3f783c3f97",
 			"./js/ui.js": "./js/ui.js?v=c9738bb04c",
@@ -57,7 +57,13 @@
 	<h1 id="page-title" class="page-title">マノリンク</h1>
 	<main id="view" tabindex="-1"></main>
 
+	<!-- ManoLink (about マノリンク): floats in the lower right corner of every page -->
+	<a class="manolink-button" href="#/about" aria-label="ManoLink（マノリンクについて）">
+		<img src="img/logo.png" alt="" width="30" height="30">
+		<span>ManoLink</span>
+	</a>
+
 	<script src="lib/leaflet/leaflet.js"></script>
-	<script type="module" src="js/app.js?v=cc1ff86b36"></script>
+	<script type="module" src="js/app.js?v=7fc740ae55"></script>
 </body>
 </html>

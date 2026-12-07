@@ -73,7 +73,7 @@ details.card summary { cursor: pointer; font-weight: bold; }
 .account-buttons a[aria-current="page"] { outline: 3px solid var(--text); outline-offset: 1px; }
 
 /* Tabs: wrap onto a second row when they do not fit; on phones, one row that scrolls sideways */
-.tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; padding: 0 12px; }
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2px; padding: 0 12px; }
 .tabs a {
 	flex: 0 0 auto; color: var(--text); text-decoration: none; font-size: 16px; white-space: nowrap;
 	padding: 10px 9px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent;
@@ -88,7 +88,19 @@ details.card summary { cursor: pointer; font-weight: bold; }
 .tabs .sep { flex: 0 0 1px; align-self: center; height: 22px; margin: 0 4px; background: color-mix(in srgb, var(--text) 25%, transparent); }
 
 .page-title { font-size: 26px; margin: 0; padding: 14px 20px 6px; }
-#view { padding: 0 0 40px; outline: none; }
+#view { padding: 0 0 100px; outline: none; } /* room at the bottom so the ManoLink button never covers the end of a page */
+
+/* ManoLink: floating button in the lower right corner (above the map, below the header) */
+.manolink-button {
+	position: fixed; right: 20px; bottom: 20px; z-index: 1050;
+	display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 8px;
+	background: var(--brand-blue); color: #fff; font-weight: bold; text-decoration: none;
+	border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.3); transition: transform .15s, box-shadow .15s;
+}
+.manolink-button img { background: #fff; border-radius: 50%; padding: 3px; }
+.manolink-button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.manolink-button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.manolink-button[aria-current="page"] { outline: 3px solid var(--brand-teal); outline-offset: 2px; }
 .card { scroll-margin-top: 130px; } /* not hidden under the sticky header when scrolled to */
 
 @media (max-width: 599px) {
@@ -98,7 +110,9 @@ details.card summary { cursor: pointer; font-weight: bold; }
 	.account-buttons { gap: 6px; }
 	.account-buttons .btn { padding: 6px 10px; }
 	.account-buttons .user { max-width: 96px; }
-	.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
+	.tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
+	.manolink-button { right: 12px; bottom: 12px; padding: 6px; } /* logo only on phones */
+	.manolink-button span { display: none; }
 	.tabs::-webkit-scrollbar { display: none; }
 	.header-row { padding: 6px 12px 2px; }
 	.brand img { width: 32px; height: 32px; }

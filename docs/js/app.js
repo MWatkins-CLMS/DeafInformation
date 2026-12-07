@@ -24,9 +24,8 @@ const NAV = [
 	{ label: "ニュース", href: "#/news", icon: "news" },
 	{ sep: true },
 	{ label: "困っている", href: "#/trouble", icon: "help" },
-	{ sep: true },
-	{ label: "ManoLink", href: "#/about", logo: true }, // the マノリンク logo itself
 ];
+// ManoLink (#/about) is the round button in the lower right corner (index.html), not a tab.
 
 // ---- Routes: [pattern, title, render(params, query)] ----
 const ROUTES = [
@@ -58,12 +57,12 @@ function buildNav() {
 	mount(nav, NAV.map((n) => n.sep
 		? h("div", { class: "sep", "aria-hidden": "true" })
 		: h("a", { href: n.href, class: n.sub ? "sub" : null, "aria-label": n.aria ?? null },
-			n.logo ? h("img", { class: "icon", src: "img/logo.png", alt: "", width: 22, height: 22 }) : icon(n.icon),
+			icon(n.icon),
 			h("span", {}, n.label))));
 }
 
 function highlightNav(path) {
-	for (const a of document.querySelectorAll(".account-buttons a")) {
+	for (const a of document.querySelectorAll(".account-buttons a, .manolink-button")) {
 		if (a.getAttribute("href") === "#/" + path) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 	}
 	for (const a of document.querySelectorAll("#nav a")) {
