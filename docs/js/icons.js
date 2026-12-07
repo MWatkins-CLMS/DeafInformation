@@ -55,6 +55,16 @@ const ICONS = {
 		["path", { d: "M9.8 9.2a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.4" }],
 		["circle", { cx: 12, cy: 16.3, r: 0.4, fill: "currentColor" }],
 	],
+	// 学び: open book
+	book: [
+		["path", { d: "M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z" }],
+		["path", { d: "M12 6.5v14" }],
+	],
+	// "go" arrow in a circle (top page buttons)
+	arrowCircle: [
+		["circle", { cx: 12, cy: 12, r: 9.5 }],
+		["path", { d: "M8 12h8M12.5 8.5 16 12l-3.5 3.5" }],
+	],
 	// 検索: magnifying glass
 	search: [
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],

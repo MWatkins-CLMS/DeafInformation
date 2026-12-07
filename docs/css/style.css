@@ -184,11 +184,20 @@ a.result:hover, .result a:hover { border-color: var(--brand-blue); }
 	max-width: calc(var(--cols, 99) * (var(--tile-w) + var(--gap)) - var(--gap) + 24px);
 }
 .tiles .btn { width: var(--tile-w); max-width: 100%; min-height: 100px; margin: 0; font-size: var(--fs-body); }
+.tiles .btn.category { flex-direction: column; gap: 10px; min-height: 140px; padding: 16px 12px; font-weight: bold; }
+.btn.category > .icon { width: 40px; height: 40px; }
+.category-label { display: inline-flex; align-items: center; gap: 8px; }
+.category-label .icon { width: 24px; height: 24px; flex: 0 0 auto; transition: transform .15s; }
+.btn.category:hover .category-label .icon { transform: translateX(3px); }
 .tiles.wide { --tile-w: 380px; }
 .tiles.wide .btn { min-height: 60px; }
 @media (max-width: 599px) {
 	.tiles { --tile-w: 150px; --gap: 12px; }
 	.tiles.wide { --tile-w: 300px; }
+	.tiles .btn.category { min-height: 120px; gap: 8px; padding: 12px 8px; }
+	.btn.category > .icon { width: 32px; height: 32px; }
+	.category-label { flex-direction: column; gap: 6px; } /* narrow buttons: arrow under the name, so the name doesn't break mid-word */
+	.category-label .icon { width: 20px; height: 20px; }
 }
 .center { text-align: center; }
 .muted { color: var(--text-muted); }

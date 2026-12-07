@@ -3,6 +3,7 @@
 import { h, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
 import { searchBar } from "./search.js";
+import { icon } from "../icons.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -42,6 +43,10 @@ export const TOPICS = {
 /** Top page (the app's EntryPage). */
 export function homePage() {
 	const tile = (label, href) => h("a", { class: "btn", href }, label);
+	// The six category buttons: an icon on top, the name, and a circled arrow after it.
+	const category = (label, href, iconName) => h("a", { class: "btn category", href },
+		icon(iconName),
+		h("span", { class: "category-label" }, label, icon("arrowCircle")));
 	return h("div", {},
 		h("section", { class: "hero", "aria-labelledby": "hero-title" },
 			h("div", { class: "hero-text" },
@@ -52,8 +57,9 @@ export function homePage() {
 			searchBar("", { id: "hero-search", large: true })),
 		h("p", { class: "center", style: "margin-top:20px" }, "何を知りたいですか？", h("br"), "近いカテゴリーを1つ選んでください"),
 		h("div", { class: "tiles" },
-			tile("子育て・教育", "#/child"), tile("福祉・医療", "#/medicine"), tile("仕事・キャリア", "#/career"),
-			tile("イベント・体験", "#/events"), tile("学び", "#/learn"), tile("ニュース", "#/news")),
+			category("子育て・教育", "#/child", "family"), category("福祉・医療", "#/medicine", "medical"),
+			category("仕事・キャリア", "#/career", "work"), category("イベント・体験", "#/events", "event"),
+			category("学び", "#/learn", "book"), category("ニュース", "#/news", "news")),
 		h("p", { class: "center" }, "決められない場合", h("br"), "近いものを1つ選んでください"),
 		h("div", { class: "tiles wide" },
 			tile("知りたい", "#/learn"), tile("探している", "#/map"), tile("やってみたい", "#/events?category=experience"), tile("困っている", "#/trouble")));
