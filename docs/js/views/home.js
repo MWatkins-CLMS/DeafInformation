@@ -1,0 +1,86 @@
+// Top page, the 行政 / 子育て / 知りたい topic menus, their information pages, and ManoLink.
+
+import { h, pageHeader } from "../ui.js";
+import { DATA } from "../data.js";
+
+/** Topic menus: button label, page heading and description (same as the app's pages). */
+export const TOPICS = {
+	gov: {
+		data: DATA.government,
+		items: [
+			["Welfare", "福祉サービス", "福祉サービス", "暮らしを支える福祉サービスと、相談できるところ"],
+			["InterpreterDispatch", "手話通訳者・要約筆記者の派遣", "手話通訳者・要約筆記者の派遣", "病院や役所などで、通訳や文字での情報保障を受けるには"],
+			["DisabilityCertificate", "障害者手帳・資格（しかく）", "障害者手帳・資格（しかく）", "身体障害者手帳の申請と、手帳で受けられる支援"],
+			["Procedures", "各種手続き", "各種手続き", "手続きの窓口と、オンラインでできる申請"],
+			["AssistiveDevices", "補聴器・日常生活用具の支給", "補聴器・日常生活用具の支給", "補聴器や生活に必要な用具の費用の支援"],
+			["DisabilityPension", "障害年金・手当", "障害年金・手当", "受け取れる年金と手当"],
+		],
+	},
+	child: {
+		data: DATA.childRaising,
+		items: [
+			["HearingChildSupport", "難聴者子供の子育てサポート", "難聴者子供の子育てサポート", "きこえに不安のある子どもと家族を支える検査やサービス"],
+			["ParentReviews", "個人の口コミ・Deaf-Friendliness", "個人の口コミ・Deaf-Friendliness", "ほかの家族の体験を聞ける場所や、情報の集めかた"],
+			["Communication", "コミュニケーションに関する意見", "コミュニケーションに関する意見", "手話、音声、補聴器・人工内耳など、子どもとのコミュニケーション"],
+			["ChildPlaces", "保育園（ほいくえん）・病院・学校", "保育園（ほいくえん）・病院・学校", "子どもが通う場所と、そこで受けられる支援"],
+		],
+	},
+	learn: {
+		data: DATA.learning,
+		intro: "何を知りたいですか？",
+		items: [
+			["SignLanguage", "手話を学ぶ", "手話を学ぶ", "番組、講習、検定など、手話を学ぶ方法"],
+			["DeafCulture", "ろう文化・歴史", "ろう文化・歴史", "ろう者のことば・文化と、その歩み"],
+			["HearingLoss", "きこえ・難聴について", "きこえ・難聴について", "きこえのしくみ、難聴の種類、検査や治療"],
+			["RightsAndLaws", "権利と法律", "権利と法律", "差別の禁止、合理的配慮、手話と情報に関する法律"],
+			["DeafChildRaising", "子育て", "きこえない・きこえにくい子の子育て", "早く気づいて、早く相談するために"],
+		],
+	},
+};
+
+/** Top page (the app's EntryPage). */
+export function homePage() {
+	const tile = (label, href) => h("a", { class: "btn", href }, label);
+	return h("div", {},
+		h("p", { class: "center", style: "margin-top:16px" }, "何を知りたいですか？", h("br"), "近いカテゴリーを1つ選んでください"),
+		h("div", { class: "tiles" },
+			tile("子育て・教育", "#/child"), tile("福祉・医療", "#/medicine"), tile("仕事・キャリア", "#/career"),
+			tile("イベント・体験", "#/events"), tile("学び", "#/learn"), tile("ニュース", "#/news")),
+		h("p", { class: "center" }, "決められない場合", h("br"), "近いものを1つ選んでください"),
+		h("div", { class: "tiles wide" },
+			tile("知りたい", "#/learn"), tile("探している", "#/map"), tile("やってみたい", "#/events?category=experience"), tile("困っている", "#/trouble")));
+}
+
+/** 行政 / 子育て / 知りたい: a grid of topic buttons. */
+export function topicMenuPage(group) {
+	const t = TOPICS[group];
+	return h("div", {},
+		t.intro ? h("h2", { style: "margin:16px 20px 0;font-size:var(--fs-medium)" }, t.intro) : null,
+		h("div", { class: "tiles" }, t.items.map(([key, label]) => h("a", { class: "btn", href: `#/${group}/${key}` }, label))));
+}
+
+/** One information list page: name, summary, source and a 詳しく見る link per entry. */
+export function infoPage(group, key) {
+	const t = TOPICS[group];
+	const item = t?.items.find(([k]) => k === key);
+	const entries = t?.data[key];
+	if (!item || !entries) return h("p", { class: "empty", "data-title": "ページが見つかりません" }, "このページは見つかりませんでした。");
+	const [, , heading, description] = item;
+	return h("div", { "data-title": heading },
+		pageHeader(heading, description),
+		entries.length === 0 ? h("p", { class: "empty" }, "情報はまだありません") : null,
+		entries.map((e) => h("article", { class: "card" },
+			h("h3", {}, e.name),
+			h("p", { style: "margin:4px 0" }, e.summary),
+			h("div", { style: "display:flex;align-items:center;gap:10px" },
+				h("span", { class: "muted", style: "flex:1" }, `出典：${e.source}`),
+				h("a", { class: "btn", href: e.url, target: "_blank", rel: "noopener", "aria-label": `${e.name}について詳しく見る（新しいタブで開きます）` }, "詳しく見る ↗")))));
+}
+
+/** ManoLink (About). Its content is being written separately, as in the app. */
+export function aboutPage() {
+	return h("div", { class: "section" },
+		h("h2", {}, "マノリンク（ManoLink）"),
+		h("p", {}, "ろう者・難聴者のための情報サイトです。"),
+		h("p", { class: "muted" }, "このページの内容は準備中です。"));
+}

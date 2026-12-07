@@ -27,8 +27,35 @@ interface Summary {
 
 const CLINIC_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
+/**
+ * Websites allowed to call this API from a browser (CORS). The apps don't need this; browsers do.
+ * The GitHub Pages site, plus localhost for testing the website on your own PC.
+ */
+const ALLOWED_ORIGINS = [/^https:\/\/mwatkins-clms\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
+		// Browser "preflight" check before PUT/POST/DELETE from another website
+		if (request.method === "OPTIONS") return withCors(request, new Response(null, { status: 204 }));
+		return withCors(request, await route(request, env));
+	},
+} satisfies ExportedHandler<Env>;
+
+/** Adds CORS headers when the request comes from an allowed website. */
+function withCors(request: Request, response: Response): Response {
+	const origin = request.headers.get("Origin");
+	if (!origin || !ALLOWED_ORIGINS.some((re) => re.test(origin))) return response;
+	const headers = new Headers(response.headers);
+	headers.set("Access-Control-Allow-Origin", origin);
+	headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+	headers.set("Access-Control-Allow-Headers", "Content-Type");
+	headers.set("Access-Control-Max-Age", "86400");
+	headers.append("Vary", "Origin");
+	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
+	{
 		const url = new URL(request.url);
 		const parts = url.pathname.split("/").filter(Boolean);
 
@@ -75,8 +102,8 @@ export default {
 			console.error("ratings-api error", e);
 			return error(500, "Internal error");
 		}
-	},
-} satisfies ExportedHandler<Env>;
+	}
+}
 
 async function listSummaries(env: Env, deviceId: string | null): Promise<Response> {
 	const device = deviceId && DEVICE_ID.test(deviceId) ? deviceId : "";

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  マノリンク — web version of the DeafInformation app (served by GitHub Pages from this repository).
+  Everything lives in this /docs folder (GitHub Pages serves it): css/style.css, js/app.js (shell + routing) and js/views/*.js (one file per page).
+  Content comes from js/data.js, generated from the app's source by docs/tools/export-data.mjs.
+  Ratings, the 困っている forum and ニュース come from the same Cloudflare API as the app.
+-->
+<html lang="ja">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>マノリンク</title>
+	<meta name="description" content="ろう者・難聴者のための情報サイト。行政、子育て、仕事、イベント、医療の情報と、困りごとの相談。">
+	<link rel="icon" type="image/png" href="img/logo.png">
+	<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+	<link rel="stylesheet" href="css/style.css">
+	<script>
+		// Apply the saved light/dark choice before anything is drawn (no flash of the wrong theme).
+		(function () {
+			var saved = localStorage.getItem("app-theme");
+			var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+			document.documentElement.dataset.theme = dark ? "dark" : "light";
+		})();
+	</script>
+</head>
+<body>
+	<a class="skip-link" href="#view">本文へスキップ</a>
+	<div class="layout">
+		<aside id="sidebar" class="sidebar" aria-label="メニュー">
+			<a class="brand" href="#/">
+				<img src="img/logo.png" alt="" width="80" height="80">
+				<span>マノリンク</span>
+			</a>
+			<nav id="nav"></nav>
+		</aside>
+		<div id="backdrop" class="backdrop" hidden></div>
+
+		<div class="main">
+			<header class="topbar">
+				<button id="menu-button" class="menu-button" aria-label="メニューを開く" aria-controls="sidebar" aria-expanded="false">☰</button>
+				<h1 id="page-title">マノリンク</h1>
+				<button id="theme-toggle" class="theme-toggle"></button>
+			</header>
+			<main id="view" tabindex="-1"></main>
+		</div>
+	</div>
+
+	<script src="lib/leaflet/leaflet.js"></script>
+	<script type="module" src="js/app.js"></script>
+</body>
+</html>
