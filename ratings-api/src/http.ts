@@ -14,6 +14,7 @@ export function json(data: unknown, status = 200): Response {
 	});
 }
 
-export function error(status: number, message: string): Response {
-	return json({ error: message }, status);
+/** code (optional) is a stable word the client can check, e.g. "username_taken". */
+export function error(status: number, message: string, code?: string): Response {
+	return json(code ? { error: message, code } : { error: message }, status);
 }

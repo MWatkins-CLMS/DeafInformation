@@ -1,4 +1,4 @@
-// マノリンク web: page shell (sidebar, top bar, light/dark switch) and routing.
+// マノリンク web: page shell (header with tabs, light/dark switch) and routing.
 // Pages are addressed with the URL hash, e.g. #/events?category=experience, so they work on GitHub Pages
 // with no server setup and can be bookmarked and shared.
 
@@ -8,8 +8,10 @@ import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
+import { loginPage, signupPage, accountPage } from "./views/account.js";
+import { auth, currentUser } from "./api.js";
 
-// ---- Sidebar (same items and order as the app) ----
+// ---- Tabs along the top (same items and order as the app's sidebar) ----
 const NAV = [
 	{ label: "仕事", href: "#/career" },
 	{ label: "行政", href: "#/gov" },
@@ -43,6 +45,9 @@ const ROUTES = [
 	[/^trouble\/ask$/, "質問する", () => askPage()],
 	[/^trouble\/q\/(\d+)$/, "質問", (m) => questionPage(Number(m[1]))],
 	[/^about$/, "ManoLink", () => aboutPage()],
+	[/^login$/, "ログイン", () => loginPage()],
+	[/^signup$/, "新規登録", () => signupPage()],
+	[/^account$/, "アカウント", () => accountPage()],
 ];
 
 const view = document.getElementById("view");
@@ -56,10 +61,16 @@ function buildNav() {
 }
 
 function highlightNav(path) {
+	for (const a of document.querySelectorAll(".account-buttons a")) {
+		if (a.getAttribute("href") === "#/" + path) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+	}
 	for (const a of document.querySelectorAll("#nav a")) {
 		const target = a.getAttribute("href").slice(2);
 		const active = target === path || (target && !target.includes("/") && path.startsWith(target + "/") && !NAV.some((n) => n.href === "#/" + path));
-		if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+		if (active) {
+			a.setAttribute("aria-current", "page");
+			a.scrollIntoView({ block: "nearest", inline: "nearest" }); // keep the current tab visible when the row scrolls (phones)
+		} else a.removeAttribute("aria-current");
 	}
 }
 
@@ -67,7 +78,6 @@ async function render() {
 	const [path, query] = (location.hash.replace(/^#\/?/, "") || "").split("?");
 	const params = new URLSearchParams(query || "");
 	const route = ROUTES.find(([re]) => re.test(path));
-	closeMenu();
 	highlightNav(path);
 
 	if (!route) {
@@ -89,7 +99,7 @@ async function render() {
 const themeButton = document.getElementById("theme-toggle");
 function refreshThemeButton() {
 	const dark = document.documentElement.dataset.theme === "dark";
-	themeButton.textContent = dark ? "☀ ライトモード" : "🌙 ダークモード";
+	mount(themeButton, dark ? "☀" : "🌙", h("span", { class: "label" }, dark ? "ライトモード" : "ダークモード"));
 	themeButton.setAttribute("aria-label", dark ? "ライトモードに切り替える" : "ダークモードに切り替える");
 }
 themeButton.addEventListener("click", () => {
@@ -104,16 +114,20 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
 	refreshThemeButton();
 });
 
-// ---- Slide-in sidebar on narrow screens ----
-const menuButton = document.getElementById("menu-button");
-const backdrop = document.getElementById("backdrop");
-function openMenu() { document.body.classList.add("menu-open"); backdrop.hidden = false; menuButton.setAttribute("aria-expanded", "true"); }
-function closeMenu() { document.body.classList.remove("menu-open"); backdrop.hidden = true; menuButton.setAttribute("aria-expanded", "false"); }
-menuButton.addEventListener("click", () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()));
-backdrop.addEventListener("click", closeMenu);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+// ---- Account buttons (top right): ログイン / 新規登録, or your nickname and ログアウト when signed in ----
+function buildAccountButtons() {
+	const me = currentUser();
+	mount(document.getElementById("account-buttons"), me
+		? [h("a", { class: "btn outline user", href: "#/account", "aria-label": `アカウント：${me.nickname}` }, "👤 ", h("span", { class: "name" }, me.nickname)),
+			h("button", { class: "btn primary", type: "button", onclick: async () => { await auth.logout(); location.hash = "#/"; } }, "ログアウト")]
+		: [h("a", { class: "btn outline", href: "#/login" }, "ログイン"), h("a", { class: "btn primary", href: "#/signup" }, "新規登録")]);
+}
+// Signed in or out (here, or the server said the session expired): redraw the buttons and the page.
+window.addEventListener("auth-changed", () => { buildAccountButtons(); render(); });
 
 buildNav();
+buildAccountButtons();
+auth.check();
 refreshThemeButton();
 window.addEventListener("hashchange", render);
 render();

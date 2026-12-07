@@ -1,6 +1,8 @@
 // Talks to the same Cloudflare API as the app (ratings-api/). The server allows this site's address (CORS).
+// Signed in, every request carries the account's token and the server acts as the account.
 
-export const API_BASE = "https://deafinformation-api.development-37b.workers.dev/";
+// For testing against a local server: localStorage.setItem("api-base", "http://localhost:8787/")
+export const API_BASE = localStorage.getItem("api-base") || "https://deafinformation-api.development-37b.workers.dev/";
 
 /** This browser's anonymous ID (like the app's device ID), kept in localStorage. */
 export function deviceId() {
@@ -19,25 +21,100 @@ const MESSAGES = {
 	400: "入力内容を確認してください（空欄や文字数オーバーがないか）。",
 };
 
-/** An API failure whose message is already written for the user (in Japanese). */
-export class ApiError extends Error {}
+/** Messages for the server's error codes (accounts). */
+const CODE_MESSAGES = {
+	username_taken: "このユーザー名はすでに使われています。別の名前にしてください。",
+	bad_username: "ユーザー名は、半角の英数字と「_」で3〜20文字にしてください。",
+	bad_password: "パスワードは8文字以上にしてください。",
+	bad_nickname: "ニックネームを入力してください（30文字まで）。",
+	bad_login: "ユーザー名またはパスワードが違います。",
+	too_many_attempts: "ログインの失敗が続いたため、しばらくログインできません。15分ほど待ってからお試しください。",
+	session_expired: "ログインの有効期限が切れました。もう一度ログインしてください。",
+	login_required: "ログインの有効期限が切れました。もう一度ログインしてください。",
+};
+
+/** An API failure whose message is already written for the user (in Japanese). code is the server's error code, if any. */
+export class ApiError extends Error {
+	constructor(message, code) {
+		super(message);
+		this.code = code;
+	}
+}
 
 async function request(method, path, body) {
+	const headers = {};
+	if (body) headers["Content-Type"] = "application/json";
+	const token = localStorage.getItem("session-token");
+	if (token) headers.Authorization = "Bearer " + token;
 	let res;
 	try {
-		res = await fetch(API_BASE + path, {
-			method,
-			headers: body ? { "Content-Type": "application/json" } : undefined,
-			body: body ? JSON.stringify(body) : undefined,
-		});
+		res = await fetch(API_BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
 	} catch {
 		throw new ApiError("サーバーに接続できませんでした。インターネット接続を確認してください。");
 	}
-	if (!res.ok) throw new ApiError(MESSAGES[res.status] ?? "サーバーでエラーが起きました。しばらくしてからもう一度お試しください。");
+	if (!res.ok) {
+		const code = (await res.json().catch(() => null))?.code;
+		// Signed out on the server (expired, or signed out elsewhere): forget the session here too.
+		if ((code === "session_expired" || code === "login_required") && !path.startsWith("auth/")) endSession();
+		throw new ApiError(CODE_MESSAGES[code] ?? MESSAGES[res.status] ?? "サーバーでエラーが起きました。しばらくしてからもう一度お試しください。", code);
+	}
 	return res.json();
 }
 
 const q = encodeURIComponent;
+
+// ---- Accounts ----
+
+/** The signed-in user {username, nickname}, or null. */
+export function currentUser() {
+	try {
+		return JSON.parse(localStorage.getItem("session-user"));
+	} catch {
+		return null;
+	}
+}
+
+function startSession({ token, user }) {
+	localStorage.setItem("session-token", token);
+	localStorage.setItem("session-user", JSON.stringify(user));
+	window.dispatchEvent(new Event("auth-changed"));
+	return user;
+}
+
+/** Forgets the session. The browser also gets a new anonymous ID, because the old one may now belong to the account. */
+function endSession() {
+	const had = localStorage.getItem("session-token") || localStorage.getItem("session-user");
+	localStorage.removeItem("session-token");
+	localStorage.removeItem("session-user");
+	localStorage.setItem("device-id", crypto.randomUUID());
+	if (had) window.dispatchEvent(new Event("auth-changed"));
+}
+
+export const auth = {
+	/** Creates an account. What this browser already rated or posted moves into it. */
+	signup: async (username, password, nickname) =>
+		startSession(await request("POST", "auth/signup", { username, password, nickname, deviceId: deviceId() })),
+	login: async (username, password) => startSession(await request("POST", "auth/login", { username, password })),
+	async logout() {
+		try { await request("POST", "auth/logout"); } catch { /* signed out here anyway */ }
+		endSession();
+	},
+	async deleteAccount(password) {
+		await request("DELETE", "auth/me", { password });
+		endSession();
+	},
+	/** On page load: checks the session is still valid and refreshes the nickname; signs out here if not. */
+	async check() {
+		if (!localStorage.getItem("session-token")) return;
+		try {
+			const { user } = await request("GET", "auth/me");
+			localStorage.setItem("session-user", JSON.stringify(user));
+			window.dispatchEvent(new Event("auth-changed"));
+		} catch (e) {
+			if (e.code === "session_expired") endSession();
+		}
+	},
+};
 
 // ---- Ratings ----
 export const ratings = {
@@ -71,8 +148,8 @@ export const forum = {
 // ---- News ----
 export const news = { list: () => request("GET", "news") };
 
-/** Nickname remembered between posts (like the app). */
+/** Nickname remembered between posts (like the app); the account's nickname when signed in. */
 export const savedNickname = {
-	get: () => localStorage.getItem("forum-nickname") ?? "",
+	get: () => currentUser()?.nickname || localStorage.getItem("forum-nickname") || "",
 	set: (v) => localStorage.setItem("forum-nickname", v.trim()),
 };

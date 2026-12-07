@@ -1,7 +1,8 @@
 /**
  * DeafInformation API — a Cloudflare Worker backed by a D1 database.
  * Serves star ratings (below), the 困っている forum (/forum/..., see forum.ts)
- * and official announcements for the ニュース page (/news, see news.ts).
+ * official announcements for the ニュース page (/news, see news.ts) and website accounts (/auth/..., see auth.ts).
+ * When a request carries a signed-in account token, ratings and forum requests act as that account.
  *
  * Each device (identified by an anonymous random ID the app generates) can give
  * each clinic one rating from 1 to 5. Rating again replaces the old rating.
@@ -16,6 +17,7 @@
 
 import { handleForum } from "./forum";
 import { handleNews } from "./news";
+import { handleAuth, resolveOwner } from "./auth";
 import { type Env, DEVICE_ID, error, json } from "./http";
 
 interface Summary {
@@ -48,7 +50,7 @@ function withCors(request: Request, response: Response): Response {
 	const headers = new Headers(response.headers);
 	headers.set("Access-Control-Allow-Origin", origin);
 	headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-	headers.set("Access-Control-Allow-Headers", "Content-Type");
+	headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
 	headers.set("Access-Control-Max-Age", "86400");
 	headers.append("Vary", "Origin");
 	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
@@ -56,7 +58,7 @@ function withCors(request: Request, response: Response): Response {
 
 async function route(request: Request, env: Env): Promise<Response> {
 	{
-		const url = new URL(request.url);
+		let url = new URL(request.url);
 		const parts = url.pathname.split("/").filter(Boolean);
 
 		if (parts[0] === "news") {
@@ -66,6 +68,29 @@ async function route(request: Request, env: Env): Promise<Response> {
 				console.error("news error", e);
 				return error(500, "Internal error");
 			}
+		}
+
+		if (parts[0] === "auth") {
+			try {
+				return await handleAuth(request, env, parts);
+			} catch (e) {
+				console.error("auth error", e);
+				return error(500, "Internal error");
+			}
+		}
+
+		// Ratings and forum: if signed in, act as the account (deviceId is replaced with the account's ID).
+		if (parts[0] === "forum" || parts[0] === "ratings") {
+			let resolved: Request | Response;
+			try {
+				resolved = await resolveOwner(request, env, url);
+			} catch (e) {
+				console.error("auth error", e);
+				return error(500, "Internal error");
+			}
+			if (resolved instanceof Response) return resolved;
+			request = resolved;
+			url = new URL(request.url);
 		}
 
 		if (parts[0] === "forum") {

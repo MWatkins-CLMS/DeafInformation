@@ -50,44 +50,61 @@ button, input, textarea, select { font: inherit; }
 .skip-link:focus { left: 8px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------- Layout: sidebar + main ---------- */
-.layout { display: flex; min-height: 100%; }
-.sidebar {
-	width: 300px; flex: 0 0 300px; background: var(--sidebar-bg); padding: 16px 8px 24px;
-	position: sticky; top: 0; height: 100vh; overflow-y: auto;
-}
-.brand { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); text-decoration: none; margin-bottom: 16px; }
-.brand span { font-size: 32px; }
-#nav a, #nav .sep { display: block; }
-#nav a {
-	color: var(--text); text-decoration: none; font-size: 16px; padding: 11px 16px 11px 52px; border-radius: 6px; position: relative;
-}
-#nav a:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-#nav a[aria-current="page"] { background: color-mix(in srgb, var(--text) 12%, transparent); }
-#nav a[aria-current="page"]::before { content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--brand-blue); }
-#nav a.sub { padding-left: 72px; }
-#nav a.sub::after { content: "└"; position: absolute; left: 56px; color: var(--sidebar-sub); }
-#nav .sep { height: 40px; }
-
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topbar {
-	display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--page-bg);
-	position: sticky; top: 0; z-index: 500; border-bottom: 1px solid var(--divider);
-}
-.topbar h1 { font-size: 26px; margin: 0; flex: 1; }
-.menu-button { display: none; }
-.menu-button, .theme-toggle {
+/* ---------- Layout: header with tabs on top, page below ---------- */
+.site-header { position: sticky; top: 0; z-index: 1100; /* above Leaflet map controls (1000) */ background: var(--sidebar-bg); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.header-row { display: flex; align-items: center; gap: 12px; padding: 8px 20px 4px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; margin-right: auto; }
+.brand span { font-size: 24px; font-weight: bold; }
+.theme-toggle {
 	background: var(--subtle-bg); color: var(--text); border: 1px solid var(--surface-border); border-radius: 8px; padding: 6px 12px; cursor: pointer;
 }
-#view { padding: 0 0 40px; outline: none; }
-.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 900; }
 
-/* Narrow screens: sidebar slides in behind the ☰ button (like the app below 800 wide) */
-@media (max-width: 799px) {
-	.menu-button { display: inline-block; font-size: 20px; }
-	.sidebar { position: fixed; left: 0; top: 0; z-index: 1000; transform: translateX(-100%); transition: transform .2s; box-shadow: 0 0 24px rgba(0,0,0,.3); }
-	body.menu-open .sidebar { transform: none; }
-	.topbar h1 { font-size: 22px; }
+.theme-toggle .label { margin-left: 4px; }
+.account-buttons { display: flex; gap: 8px; }
+.account-buttons .btn { padding: 6px 14px; white-space: nowrap; text-decoration: none; }
+.btn.outline { background: var(--surface-bg); color: var(--accent-text); border: 2px solid var(--brand-blue); font-weight: bold; }
+.account-buttons .user { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.btn.danger { background: #C62828; color: #fff; font-weight: bold; }
+.form .check, .check { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: normal; }
+.account-info { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 12px 0 16px; }
+.account-info dt { color: var(--text-2); }
+.account-info dd { margin: 0; font-weight: bold; }
+details.card summary { cursor: pointer; font-weight: bold; }
+.account-buttons a[aria-current="page"] { outline: 3px solid var(--text); outline-offset: 1px; }
+
+/* Tabs: wrap onto a second row when they do not fit; on phones, one row that scrolls sideways */
+.tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; padding: 0 12px; }
+.tabs a {
+	flex: 0 0 auto; color: var(--text); text-decoration: none; font-size: 16px; white-space: nowrap;
+	padding: 10px 14px 9px; border-radius: 8px 8px 0 0; border-bottom: 3px solid transparent;
+}
+.tabs a:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tabs a[aria-current="page"] { background: var(--page-bg); border-bottom-color: var(--brand-blue); font-weight: bold; }
+.tabs a.sub { color: var(--sidebar-sub); }
+.tabs a.sub::before { content: "└ "; }
+.tabs .sep { flex: 0 0 1px; align-self: center; height: 22px; margin: 0 6px; background: color-mix(in srgb, var(--text) 25%, transparent); }
+
+.page-title { font-size: 26px; margin: 0; padding: 14px 20px 6px; }
+#view { padding: 0 0 40px; outline: none; }
+.card { scroll-margin-top: 130px; } /* not hidden under the sticky header when scrolled to */
+
+@media (max-width: 599px) {
+	.header-row { gap: 6px; }
+	.theme-toggle { padding: 6px 9px; }
+	.theme-toggle .label { display: none; } /* icon only; the button keeps its aria-label */
+	.account-buttons { gap: 6px; }
+	.account-buttons .btn { padding: 6px 10px; }
+	.account-buttons .user { max-width: 96px; }
+	.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 4px; }
+	.tabs::-webkit-scrollbar { display: none; }
+	.header-row { padding: 6px 12px 2px; }
+	.brand img { width: 32px; height: 32px; }
+	.brand span { font-size: 20px; }
+	.tabs a { padding: 9px 11px 8px; }
+	.page-title { font-size: 22px; padding: 12px 14px 4px; }
+}
+@media (max-width: 400px) {
+	.brand span { display: none; } /* logo only, so the buttons fit */
 }
 
 /* ---------- Common pieces ---------- */
@@ -154,7 +171,7 @@ button, input, textarea, select { font: inherit; }
 .answer.accepted { border: 2px solid var(--solved-text); background: var(--solved-bg); }
 .answer .solved-label { color: var(--solved-text); font-weight: bold; }
 .form label { display: block; font-weight: bold; margin: 12px 0 4px; }
-.form input, .form textarea, .form select {
+.form input:not([type=checkbox]):not([type=radio]), .form textarea, .form select {
 	width: 100%; padding: 10px; border: 1px solid var(--surface-border); border-radius: 6px; background: var(--surface-bg); color: var(--text);
 }
 .form textarea { min-height: 180px; }

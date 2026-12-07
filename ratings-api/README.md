@@ -6,7 +6,7 @@ A small Cloudflare Worker with a D1 (SQLite) database. It serves two things for 
 - **The 困っている forum**, where people post troubles and others answer — `src/forum.ts`
 - **Official announcements** for the ニュース page, posted only by the admin — `src/news.ts`
 
-The app sends an anonymous random device ID (made on first launch) instead of any login.
+The app sends an anonymous random device ID (made on first launch) instead of any login. The website can also sign in to an account (see **Accounts** below), so the same ratings and posts follow the person to other devices.
 
 ## Ratings
 
@@ -68,6 +68,25 @@ npm run news -- --hide 3      # take post 3 down (--unhide 3 puts it back)
 ```
 
 Categories: `important` (重要, red), `notice` (お知らせ, default), `update` (アプリ更新), `event` (イベント). Add `--local` to any command to try it against the local test database (`npm run dev`) instead of the live one.
+
+## Accounts (website ログイン / 新規登録)
+
+`src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password — **no email address is stored**, so there is no password reset yet.
+
+| Request | What it does |
+|---|---|
+| `POST /auth/signup` `{username, password, nickname, deviceId}` | Create an account; returns `{token, user}` |
+| `POST /auth/login` `{username, password}` | Sign in; returns `{token, user}` |
+| `POST /auth/logout` | Sign out this session |
+| `GET /auth/me` | The signed-in user, or 401 |
+| `DELETE /auth/me` `{password}` | Delete the account (posts stay, under their nickname) |
+
+The client sends the token as `Authorization: Bearer <token>`. For ratings and forum requests, the server then **replaces the deviceId with the account's own ID** (`users.owner_id`), so the existing handlers need no changes and the account sees the same ratings and posts on every device. At sign-up the account takes the browser's current device ID as its `owner_id`, so what that browser already rated or posted moves into the account. A device ID that belongs to an account can't be used without signing in (401 `login_required`); the website makes a new anonymous ID when you sign out.
+
+- User names: letters, numbers and `_`, 3–20 characters, not case-sensitive. Passwords: 8–128 characters.
+- Passwords are stored as PBKDF2-SHA256 hashes (100,000 rounds, random salt). Only a SHA-256 hash of each session token is stored. Sessions last 30 days.
+- After 10 wrong passwords for one user name in 15 minutes, sign-in for that name is refused until the 15 minutes pass.
+- Error responses carry a `code` (`username_taken`, `bad_login`, `too_many_attempts`, `session_expired`, …) that the website turns into Japanese messages (`docs/js/api.js`).
 
 ## Run it on your PC
 
