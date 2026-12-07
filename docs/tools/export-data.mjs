@@ -95,3 +95,6 @@ const n = (o) => Object.values(o).reduce((a, l) => a + l.length, 0);
 console.log(`docs/js/data.js: ${data.events.length} events, ${data.careerEvents.length} career events, ${data.clinics.length} clinics, ` +
 	`${data.schools.length} schools, info entries ${n(data.government)}+${n(data.childRaising)}+${n(data.learning)}, ` +
 	`${data.forumCategories.length} forum categories`);
+
+// data.js changed, so give it a new version tag in index.html (see stamp-versions.mjs).
+await import("./stamp-versions.mjs");
