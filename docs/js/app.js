@@ -4,7 +4,7 @@
 
 import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
-import { homePage, childPage, topicMenuPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
+import { homePage, childPage, govPage, learnPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
 import { createEventPage } from "./views/create-event.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
@@ -37,9 +37,9 @@ const ROUTES = [
 	[/^events\/new$/, "イベントを作る", () => createEventPage()],
 	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
 	[/^map$/, "地図で探す", () => eventPage("all")],
-	[/^gov$/, "行政", () => topicMenuPage("gov")],
+	[/^gov$/, "行政", () => govPage()],
 	[/^child$/, "子育て", () => childPage()],
-	[/^learn$/, "知りたい", () => topicMenuPage("learn")],
+	[/^learn$/, "学び", () => learnPage()],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],
 	[/^school$/, "学校", () => schoolsPage()],
 	[/^medicine$/, "医療", () => clinicsPage()],

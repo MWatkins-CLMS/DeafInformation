@@ -1,4 +1,4 @@
-// Top page, the 子育て page, the 行政 / 知りたい topic menus, their information pages, and ManoLink.
+// Landing pages (top page, 子育て, 行政, 学び, 口コミ・評価), their information pages, and ManoLink.
 
 import { h, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
@@ -29,7 +29,6 @@ export const TOPICS = {
 	},
 	learn: {
 		data: DATA.learning,
-		intro: "何を知りたいですか？",
 		items: [
 			["SignLanguage", "手話を学ぶ", "手話を学ぶ", "番組、講習、検定など、手話を学ぶ方法"],
 			["DeafCulture", "ろう文化・歴史", "ろう文化・歴史", "ろう者のことば・文化と、その歩み"],
@@ -72,7 +71,6 @@ export function homePage() {
 
 /** 子育て: the same design as the top page, for families of deaf and hard-of-hearing children. */
 export function childPage() {
-	const signedIn = !!currentUser();
 	const topicIcons = { HearingChildSupport: "ear", ParentReviews: "star", Communication: "chat", ChildPlaces: "school" };
 	return h("div", {},
 		heroBanner({ id: "child-hero-title", iconName: "family", title: "子育て", lead: "きこえない・きこえにくい子どもと家族のために",
@@ -84,7 +82,7 @@ export function childPage() {
 				text: "お子さんのきこえが気になったら、まず「難聴者子供の子育てサポート」から読んでみてください。" },
 			tiles: [["子育てを学ぶ", "#/learn/DeafChildRaising"], ["学校を探す", "#/school"], ["病院を探す", "#/medicine"], ["親子で体験", "#/events?category=experience"]],
 			right: { id: "child-community-title", iconName: "community", title: "親どうしでつながろう", text: "同じ立場の家族と、経験や悩みを分かち合えます。",
-				button: ["コミュニティに参加する", signedIn ? "#/trouble" : "#/signup"] },
+				button: joinButton() },
 		}),
 		stripBanner({
 			id: "child-strip-title", title: "子育てのヒント",
@@ -94,20 +92,78 @@ export function childPage() {
 		}));
 }
 
-/** 口コミ・評価: where the star ratings are (the 4 rated lists). */
-export function reviewsPage() {
+// "Join" button in the community banners: sign up first if not signed in.
+const joinButton = () => ["コミュニティに参加する", currentUser() ? "#/trouble" : "#/signup"];
+
+/** Topic buttons for 行政 / 学び, with an icon each. */
+const topicButtons = (group, icons) => TOPICS[group].items.map(([key, label]) => [label, `#/${group}/${key}`, icons[key]]);
+
+/** 行政: the landing design, with the six 行政 topics. */
+export function govPage() {
 	return h("div", {},
-		pageHeader("口コミ・評価", "みんなの評価を見たり、あなたの評価をつけたりできます"),
-		h("div", { class: "tiles" }, [["医療", "#/medicine", "medical"], ["学校", "#/school", "school"],
-			["イベント", "#/events", "event"], ["仕事", "#/career", "work"]].map(categoryButton)));
+		heroBanner({ id: "gov-hero-title", iconName: "government", title: "行政", lead: "役所の手続きと、使える支援・制度",
+			sub: "福祉サービス、手話通訳の派遣、障害者手帳、補聴器の支給、年金や手当など。", searchId: "gov-search" }),
+		categoryGrid(topicButtons("gov", { Welfare: "welfare", InterpreterDispatch: "chat", DisabilityCertificate: "card",
+			Procedures: "document", AssistiveDevices: "ear", DisabilityPension: "yen" }), ["知りたいことを選んでください"]),
+		splitRow({
+			left: { id: "gov-start-title", iconName: "compass", title: "はじめての方へ",
+				text: "どこに相談すればよいか迷ったら、まず市区町村の障害福祉の窓口へ。「福祉サービス」から読んでみてください。" },
+			tiles: [["福祉サービス", "#/gov/Welfare"], ["手続きの窓口", "#/gov/Procedures"], ["通訳を頼む", "#/gov/InterpreterDispatch"], ["権利と法律", "#/learn/RightsAndLaws"]],
+			right: { id: "gov-community-title", iconName: "community", title: "経験を聞いてみよう",
+				text: "手続きでつまずいたことや、うまくいった方法を分かち合えます。", button: joinButton() },
+		}),
+		stripBanner({
+			id: "gov-strip-title", title: "手続きのヒント",
+			text: "申請に必要な書類や、窓口で通訳をお願いする方法を、前もって確かめておくと安心です。（サンプルの説明文です）",
+			buttons: [["障害者手帳", "#/gov/DisabilityCertificate", "card"], ["補聴器の支給", "#/gov/AssistiveDevices", "ear"], ["年金・手当", "#/gov/DisabilityPension", "yen"]],
+			talk: ["誰かに相談する", "#/trouble", "help"],
+		}));
 }
 
-/** 行政 / 子育て / 知りたい: a grid of topic buttons. */
-export function topicMenuPage(group) {
-	const t = TOPICS[group];
+/** 学び (知りたい): the landing design, with the five 学び topics. */
+export function learnPage() {
 	return h("div", {},
-		t.intro ? h("h2", { style: "margin:16px 20px 0;font-size:var(--fs-medium)" }, t.intro) : null,
-		h("div", { class: "tiles" }, t.items.map(([key, label]) => h("a", { class: "btn", href: `#/${group}/${key}` }, label))));
+		heroBanner({ id: "learn-hero-title", iconName: "book", title: "学び", lead: "手話、ろう文化、きこえ、権利を知る",
+			sub: "番組や講座、ろう者の歴史、難聴のしくみ、法律と制度、子育てについて。", searchId: "learn-search" }),
+		categoryGrid(topicButtons("learn", { SignLanguage: "chat", DeafCulture: "book", HearingLoss: "ear",
+			RightsAndLaws: "document", DeafChildRaising: "family" }), ["何を知りたいですか？"]),
+		splitRow({
+			left: { id: "learn-start-title", iconName: "compass", title: "はじめての方へ",
+				text: "まずは「手話を学ぶ」から。身近なあいさつから始められます。" },
+			tiles: [["手話を学ぶ", "#/learn/SignLanguage"], ["手話イベント", "#/events?category=sign-language"], ["文化ワークショップ", "#/events?category=cultural"], ["ニュース", "#/news"]],
+			right: { id: "learn-community-title", iconName: "community", title: "一緒に学ぼう",
+				text: "学んでいる仲間と、教材や講座の情報を交換できます。", button: joinButton() },
+		}),
+		stripBanner({
+			id: "learn-strip-title", title: "学びのヒント",
+			text: "少しずつでも、毎日ふれることが上達の近道です。（サンプルの説明文です）",
+			buttons: [["ろう文化・歴史", "#/learn/DeafCulture", "book"], ["きこえ・難聴", "#/learn/HearingLoss", "ear"], ["権利と法律", "#/learn/RightsAndLaws", "document"]],
+			talk: ["誰かに相談する", "#/trouble", "help"],
+		}));
+}
+
+/** 口コミ・評価: the landing design, leading to the four rated lists. */
+export function reviewsPage() {
+	const signedIn = !!currentUser();
+	return h("div", {},
+		heroBanner({ id: "reviews-hero-title", iconName: "star", title: "口コミ・評価", lead: "みんなの評価で、ろう者にやさしい場所を探す",
+			sub: "病院・学校・イベント・仕事の評価を見たり、あなたの評価をつけたりできます。", searchId: "reviews-search" }),
+		categoryGrid([["医療", "#/medicine", "medical"], ["学校", "#/school", "school"], ["イベント", "#/events", "event"], ["仕事", "#/career", "work"]],
+			["評価を見たい場所を選んでください"]),
+		splitRow({
+			left: { id: "reviews-howto-title", iconName: "star", title: "評価のつけかた",
+				text: "★をタップすると評価できます。同じ★をもう一度タップすると取り消せます。" },
+			tiles: [["地図で探す", "#/map"], ["手話イベント", "#/events?category=sign-language"], ["交流会", "#/events?category=social"], ["体験", "#/events?category=experience"]],
+			right: { id: "reviews-account-title", iconName: "community", title: "あなたの声を届けよう",
+				text: "評価はだれが付けたかわからないように集計しています。ログインすると、ほかの端末でも同じ評価を使えます。",
+				button: signedIn ? ["アカウントを見る", "#/account"] : ["新規登録する", "#/signup"] },
+		}),
+		stripBanner({
+			id: "reviews-strip-title", title: "口コミについて",
+			text: "実際に行った人の評価が集まるほど、ほかの人の役に立ちます。（サンプルの説明文です）",
+			buttons: [["病院の評価", "#/medicine", "medical"], ["学校の評価", "#/school", "school"], ["イベントの評価", "#/events", "event"]],
+			talk: ["誰かに相談する", "#/trouble", "help"],
+		}));
 }
 
 /** One information list page: name, summary, source and a 詳しく見る link per entry. */

@@ -99,6 +99,22 @@ const ICONS = {
 		["path", { d: "M14 4H4a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 4 14h1.5v3l3.5-3h5a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 14 4z" }],
 		["path", { d: "M18 8.5h1.5A1.5 1.5 0 0 1 21 10v6.5a1.5 1.5 0 0 1-1.5 1.5H18v2.5L15 18h-3.5" }],
 	],
+	// 障害者手帳: ID card
+	card: [
+		["rect", { x: 2.5, y: 5, width: 19, height: 14, rx: 2 }],
+		["circle", { cx: 8.5, cy: 11, r: 2.2 }],
+		["path", { d: "M5.5 16.5a3 3 0 0 1 6 0M14 10h4.5M14 13.5h4.5" }],
+	],
+	// 手続き: document
+	document: [
+		["path", { d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" }],
+		["path", { d: "M14 3v5h5M9 13h6M9 16.5h6" }],
+	],
+	// 年金・手当: yen sign in a circle
+	yen: [
+		["circle", { cx: 12, cy: 12, r: 9.5 }],
+		["path", { d: "m8.5 7 3.5 5 3.5-5M12 12v5.5M9 12.5h6M9 15h6" }],
+	],
 	// 検索: magnifying glass
 	search: [
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],
