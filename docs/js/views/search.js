@@ -35,7 +35,7 @@ export function searchBar(value = "", { id = "site-search", large = false } = {}
 // ---- Matching ----
 
 /** Folds width (ＡＢＣ→abc), case and katakana→hiragana, so 「イベント」 finds 「いべんと」 and the other way round. */
-function fold(text) {
+export function fold(text) {
 	return String(text ?? "").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 

@@ -1,9 +1,10 @@
 // Landing pages (top page, 子育て, 行政, 学び, 口コミ・評価), their information pages, and ManoLink.
 
-import { h, pageHeader } from "../ui.js";
+import { h, mount, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
 import { heroBanner, categoryGrid, categoryButton, splitRow, stripBanner } from "./layout.js";
 import { currentUser } from "../api.js";
+import { listFilter, optionsFrom } from "./filters.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -173,16 +174,26 @@ export function infoPage(group, key) {
 	const entries = t?.data[key];
 	if (!item || !entries) return h("p", { class: "empty", "data-title": "ページが見つかりません" }, "このページは見つかりませんでした。");
 	const [, , heading, description] = item;
-	return h("div", { "data-title": heading },
-		pageHeader(heading, description),
-		entries.length === 0 ? h("p", { class: "empty" }, "情報はまだありません") : null,
-		entries.map((e) => h("article", { class: "card" },
-			h("h3", {}, e.name),
-			h("p", { style: "margin:4px 0" }, e.summary),
-			h("div", { style: "display:flex;align-items:center;gap:10px" },
-				h("span", { class: "muted", style: "flex:1" }, `出典：${e.source}`),
-				h("a", { class: "btn", href: e.url, target: "_blank", rel: "noopener", "aria-label": `${e.name}について詳しく見る（新しいタブで開きます）` }, "詳しく見る ↗")))));
+	const list = h("div", {});
+	const filter = listFilter({
+		name: heading, placeholder: "キーワードで絞り込む",
+		groups: [{ key: "source", title: "出典", multi: true, options: optionsFrom(entries, (e) => e.source) }],
+		onChange: () => {
+			const shown = entries.filter((e) => filter.keywordMatches(e.name, e.summary, e.source) &&
+				(filter.state.source.size === 0 || filter.state.source.has(e.source)));
+			filter.report(entries.length, shown.length);
+			mount(list, shown.length ? shown.map(infoCard) : h("p", { class: "empty" }, entries.length ? "条件に合う情報はありません" : "情報はまだありません"));
+		},
+	});
+	return h("div", { "data-title": heading }, pageHeader(heading, description), filter.el, list);
 }
+
+const infoCard = (e) => h("article", { class: "card" },
+	h("h3", {}, e.name),
+	h("p", { style: "margin:4px 0" }, e.summary),
+	h("div", { style: "display:flex;align-items:center;gap:10px" },
+		h("span", { class: "muted", style: "flex:1" }, `出典：${e.source}`),
+		h("a", { class: "btn", href: e.url, target: "_blank", rel: "noopener", "aria-label": `${e.name}について詳しく見る（新しいタブで開きます）` }, "詳しく見る ↗")));
 
 /** ManoLink (About). Its content is being written separately, as in the app. */
 export function aboutPage() {

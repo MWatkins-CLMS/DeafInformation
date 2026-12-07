@@ -319,6 +319,10 @@ fieldset.plain legend { font-weight: bold; margin: 12px 0 4px; padding: 0; }
 .filter-panel { padding: 6px 10px 0; }
 .filter-panel h4 { margin: 8px 0 2px; font-size: var(--fs-small); }
 .result-count { color: var(--text-muted); font-size: var(--fs-small); margin: 4px 10px; }
+/* Filter box above the other lists (views/filters.js) */
+.list-filter { margin: 10px 0 0; }
+.list-filter-keyword { margin: 0 10px 8px; }
+.filter-bar .chip[hidden] { display: none; }
 .event { cursor: pointer; }
 .event[aria-current="true"] { outline: 3px solid var(--brand-blue); }
 .event .types { color: var(--accent-text); font-size: var(--fs-small); }

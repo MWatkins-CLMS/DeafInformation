@@ -6,6 +6,7 @@ import { h, mount, pageHeader, statusBanner, starButtons, averageText, jpDateTim
 import { DATA } from "../data.js";
 import { tapStar, loadRatings } from "./rated.js";
 import { userEvents } from "../api.js";
+import { fold } from "./search.js";
 
 const KINDS = {
 	events: { header: "Events", events: () => DATA.events, categories: () => DATA.eventCategories },
@@ -33,6 +34,7 @@ export async function eventPage(kind, startCategory, selectId) {
 	let minStars = 0;
 	const selected = new Set(startCategory && catLabel[startCategory] ? [startCategory] : []);
 	let interpreterOnly = false;
+	let words = []; // keyword, folded and split
 	let bounds = null; // visible map area (L.LatLngBounds) or null
 	let summaries = {};
 	let selectedId = null;
@@ -42,7 +44,12 @@ export async function eventPage(kind, startCategory, selectId) {
 		const s = summaries[e.id];
 		return s?.count > 0 && Math.round(s.average * 10) / 10 >= minStars;
 	};
-	const passesNonMap = (e) => passesRating(e) && (!interpreterOnly || e.hasInterpreter) &&
+	const passesKeyword = (e) => {
+		if (!words.length) return true;
+		const hay = fold([e.title, e.organizer, e.venue, e.prefecture, e.address, e.description, ...e.categories.map((c) => catLabel[c])].join(" "));
+		return words.every((w) => hay.includes(w));
+	};
+	const passesNonMap = (e) => passesRating(e) && passesKeyword(e) && (!interpreterOnly || e.hasInterpreter) &&
 		(selected.size === 0 || e.categories.some((c) => selected.has(c)));
 	const hasLoc = (e) => e.lat !== null && e.lon !== null;
 
@@ -59,6 +66,10 @@ export async function eventPage(kind, startCategory, selectId) {
 		h("h4", {}, "ろう者にやさしい度"), ratingChips.el,
 		h("h4", {}, "イベントの種類（複数選択できます）"), catChips.el,
 		h("h4", {}, "手話通訳"), interpChips.el);
+	const keyword = h("input", {
+		class: "search", type: "search", placeholder: "イベント名・主催者・場所で探す（例：手話カフェ、大阪）", "aria-label": "イベントをキーワードで絞り込む", autocomplete: "off",
+		oninput: () => { words = fold(keyword.value).split(/\s+/).filter(Boolean); apply(); },
+	});
 	const countEl = h("div", { class: "result-count", "aria-live": "polite" });
 	const list = h("div", {});
 
@@ -73,6 +84,7 @@ export async function eventPage(kind, startCategory, selectId) {
 		mount(list, matches.length ? matches.map(card) : h("p", { class: "empty" }, "条件に合うイベントはありません"));
 		countEl.textContent = `${allEvents.length}件中 ${matches.length}件を表示` + (bounds ? "（地図の表示範囲内。オンラインなど場所のないイベントは常に表示）" : "");
 		const parts = [];
+		if (keyword.value.trim()) parts.push(`「${keyword.value.trim()}」`);
 		if (minStars) parts.push(minStars === 5 ? "★5" : `★${minStars}以上`);
 		for (const c of categories) if (selected.has(c.key)) parts.push(c.label);
 		if (interpreterOnly) parts.push("手話通訳あり");
@@ -162,6 +174,7 @@ export async function eventPage(kind, startCategory, selectId) {
 
 	const page = h("div", {},
 		mapEl,
+		h("div", { class: "list-filter-keyword" }, keyword),
 		h("div", { class: "filter-bar" }, h("div", { style: "flex:1" }, h("strong", { class: "small" }, "絞り込み"), h("br"), summaryEl), toggle),
 		panel, countEl,
 		h("div", { class: "section", style: "padding:0 10px" }, status),
