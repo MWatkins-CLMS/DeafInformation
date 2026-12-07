@@ -1,9 +1,8 @@
-// Top page, the 行政 / 子育て / 知りたい topic menus, their information pages, and ManoLink.
+// Top page, the 子育て page, the 行政 / 知りたい topic menus, their information pages, and ManoLink.
 
 import { h, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
-import { searchBar } from "./search.js";
-import { icon } from "../icons.js";
+import { heroBanner, categoryGrid, categoryButton, splitRow, stripBanner } from "./layout.js";
 import { currentUser } from "../api.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
@@ -41,65 +40,66 @@ export const TOPICS = {
 	},
 };
 
-// Category button: an icon on top, the name, and a circled arrow after it.
-const category = (label, href, iconName) => h("a", { class: "btn category", href },
-	icon(iconName),
-	h("span", { class: "category-label" }, label, icon("arrowCircle")));
-
 /** Top page (the app's EntryPage). */
 export function homePage() {
-	const tile = (label, href) => h("a", { class: "btn", href }, label);
 	const signedIn = !!currentUser();
 	return h("div", {},
-		h("section", { class: "hero", "aria-labelledby": "hero-title" },
-			h("div", { class: "hero-text" },
-				h("img", { class: "hero-logo", src: "img/logo.png", alt: "", width: 72, height: 72 }),
-				h("p", { id: "hero-title", class: "hero-title" }, "マノリンク"),
-				h("p", { class: "hero-lead" }, "ろう者・難聴者のための情報サイト"),
-				h("p", { class: "hero-sub" }, "行政・子育て・仕事・イベント・医療の情報と、困りごとの相談。")),
-			searchBar("", { id: "hero-search", large: true })),
-		h("p", { class: "center", style: "margin-top:20px" }, "何を知りたいですか？", h("br"), "近いカテゴリーを1つ選んでください"),
-		h("div", { class: "tiles" },
-			category("子育て・教育", "#/child", "family"), category("福祉・医療", "#/medicine", "medical"),
-			category("仕事・キャリア", "#/career", "work"), category("イベント・体験", "#/events", "event"),
-			category("学び", "#/learn", "book"), category("ニュース", "#/news", "news")),
-		// Three columns: a banner, the four "決められない場合" buttons (2×2), and a community banner.
-		// Below 1000px wide they stack: banner, buttons, banner.
-		h("div", { class: "home-split" },
-			h("section", { class: "side-hero", "aria-labelledby": "undecided-title" },
-				icon("compass"),
-				h("p", { id: "undecided-title", class: "side-hero-title" }, "決められない場合"),
-				h("p", {}, "近いものを1つ選んでください")),
-			h("div", { class: "tiles quad", "data-max-cols": 2, role: "group", "aria-labelledby": "undecided-title" },
-				tile("知りたい", "#/learn"), tile("探している", "#/map"), tile("やってみたい", "#/events?category=experience"), tile("困っている", "#/trouble")),
-			h("section", { class: "side-hero", "aria-labelledby": "community-title" },
-				icon("community"),
-				h("p", { id: "community-title", class: "side-hero-title" }, "仲間とつながろう"),
-				h("p", {}, "同じ経験をした人と、情報や悩みを分かち合えます。"),
-				// Signed in: straight to the 困っている community. Otherwise: create an account first.
-				h("a", { class: "btn join", href: signedIn ? "#/trouble" : "#/signup" }, "コミュニティに参加する"))),
-		// Narrow banner: explanation | three joined buttons | 誰かに相談する
-		h("section", { class: "strip-hero", "aria-labelledby": "strip-title" },
-			h("div", { class: "strip-text" },
-				h("p", { id: "strip-title", class: "strip-title" }, "マノリンクでできること"),
-				h("p", {}, "サービスの紹介を読んだり、イベントを探したり、病院や学校の口コミを確かめたりできます。（サンプルの説明文です）")),
-			h("div", { class: "split-buttons", role: "group", "aria-label": "マノリンクでできること" },
-				h("a", { href: "#/about" }, icon("info"), h("span", {}, "サービス紹介")),
+		heroBanner({ id: "hero-title", logo: true, title: "マノリンク", lead: "ろう者・難聴者のための情報サイト",
+			sub: "行政・子育て・仕事・イベント・医療の情報と、困りごとの相談。", searchId: "hero-search" }),
+		categoryGrid([
+			["子育て・教育", "#/child", "family"], ["福祉・医療", "#/medicine", "medical"], ["仕事・キャリア", "#/career", "work"],
+			["イベント・体験", "#/events", "event"], ["学び", "#/learn", "book"], ["ニュース", "#/news", "news"],
+		], ["何を知りたいですか？", "近いカテゴリーを1つ選んでください"]),
+		splitRow({
+			left: { id: "undecided-title", iconName: "compass", title: "決められない場合", text: "近いものを1つ選んでください" },
+			tiles: [["知りたい", "#/learn"], ["探している", "#/map"], ["やってみたい", "#/events?category=experience"], ["困っている", "#/trouble"]],
+			// Signed in: straight to the 困っている community. Otherwise: create an account first.
+			right: { id: "community-title", iconName: "community", title: "仲間とつながろう", text: "同じ経験をした人と、情報や悩みを分かち合えます。",
+				button: ["コミュニティに参加する", signedIn ? "#/trouble" : "#/signup"] },
+		}),
+		stripBanner({
+			id: "strip-title", title: "マノリンクでできること",
+			text: "サービスの紹介を読んだり、イベントを探したり、病院や学校の口コミを確かめたりできます。（サンプルの説明文です）",
+			buttons: [
+				["サービス紹介", "#/about", "info"],
 				// Signed in: make an event. Not signed in: look at the events.
-				signedIn
-					? h("a", { href: "#/events/new" }, icon("event"), h("span", {}, "イベントを作る"))
-					: h("a", { href: "#/events" }, icon("event"), h("span", {}, "イベントを見る")),
-				h("a", { href: "#/reviews" }, icon("star"), h("span", {}, "口コミを見る"))),
-			h("a", { class: "btn join strip-talk", href: "#/trouble" }, icon("help"), h("span", {}, "誰かに相談する"))));
+				signedIn ? ["イベントを作る", "#/events/new", "event"] : ["イベントを見る", "#/events", "event"],
+				["口コミを見る", "#/reviews", "star"],
+			],
+			talk: ["誰かに相談する", "#/trouble", "help"],
+		}));
+}
+
+/** 子育て: the same design as the top page, for families of deaf and hard-of-hearing children. */
+export function childPage() {
+	const signedIn = !!currentUser();
+	const topicIcons = { HearingChildSupport: "ear", ParentReviews: "star", Communication: "chat", ChildPlaces: "school" };
+	return h("div", {},
+		heroBanner({ id: "child-hero-title", iconName: "family", title: "子育て", lead: "きこえない・きこえにくい子どもと家族のために",
+			sub: "検査や支援、コミュニケーション、通う場所の情報をまとめています。", searchId: "child-search" }),
+		categoryGrid(TOPICS.child.items.map(([key, label]) => [label, `#/child/${key}`, topicIcons[key] ?? "family"]),
+			["知りたいことを選んでください"]),
+		splitRow({
+			left: { id: "child-start-title", iconName: "compass", title: "はじめての方へ",
+				text: "お子さんのきこえが気になったら、まず「難聴者子供の子育てサポート」から読んでみてください。" },
+			tiles: [["子育てを学ぶ", "#/learn/DeafChildRaising"], ["学校を探す", "#/school"], ["病院を探す", "#/medicine"], ["親子で体験", "#/events?category=experience"]],
+			right: { id: "child-community-title", iconName: "community", title: "親どうしでつながろう", text: "同じ立場の家族と、経験や悩みを分かち合えます。",
+				button: ["コミュニティに参加する", signedIn ? "#/trouble" : "#/signup"] },
+		}),
+		stripBanner({
+			id: "child-strip-title", title: "子育てのヒント",
+			text: "手話や補聴器、学校えらびなど、ほかの家族の経験も参考にしてみましょう。（サンプルの説明文です）",
+			buttons: [["子育てを学ぶ", "#/learn/DeafChildRaising", "book"], ["学校の口コミ", "#/school", "school"], ["口コミを見る", "#/reviews", "star"]],
+			talk: ["誰かに相談する", "#/trouble", "help"],
+		}));
 }
 
 /** 口コミ・評価: where the star ratings are (the 4 rated lists). */
 export function reviewsPage() {
 	return h("div", {},
 		pageHeader("口コミ・評価", "みんなの評価を見たり、あなたの評価をつけたりできます"),
-		h("div", { class: "tiles" },
-			category("医療", "#/medicine", "medical"), category("学校", "#/school", "school"),
-			category("イベント", "#/events", "event"), category("仕事", "#/career", "work")));
+		h("div", { class: "tiles" }, [["医療", "#/medicine", "medical"], ["学校", "#/school", "school"],
+			["イベント", "#/events", "event"], ["仕事", "#/career", "work"]].map(categoryButton)));
 }
 
 /** 行政 / 子育て / 知りたい: a grid of topic buttons. */

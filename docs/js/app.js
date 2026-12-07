@@ -4,7 +4,7 @@
 
 import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
-import { homePage, topicMenuPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
+import { homePage, childPage, topicMenuPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
 import { createEventPage } from "./views/create-event.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
@@ -38,7 +38,7 @@ const ROUTES = [
 	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
 	[/^map$/, "地図で探す", () => eventPage("all")],
 	[/^gov$/, "行政", () => topicMenuPage("gov")],
-	[/^child$/, "子育て", () => topicMenuPage("child")],
+	[/^child$/, "子育て", () => childPage()],
 	[/^learn$/, "知りたい", () => topicMenuPage("learn")],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],
 	[/^school$/, "学校", () => schoolsPage()],
@@ -131,7 +131,6 @@ async function render() {
 	const route = ROUTES.find(([re]) => re.test(path));
 	highlightNav(path);
 	closeMenus();
-	document.body.classList.toggle("home", path === ""); // the top page has its banner instead of a page title
 
 	if (!route) {
 		titleEl.textContent = "ページが見つかりません";
@@ -144,6 +143,7 @@ async function render() {
 	titleEl.textContent = title ?? el.dataset.title ?? "マノリンク";
 	document.title = `${titleEl.textContent} | マノリンク`;
 	mount(view, el);
+	document.body.classList.toggle("has-hero", !!el.querySelector(".hero")); // pages with a hero banner show it instead of the page title
 	arrangeTiles();
 	window.scrollTo(0, 0);
 	view.focus({ preventScroll: true });
