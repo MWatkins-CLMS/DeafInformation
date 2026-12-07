@@ -9,6 +9,7 @@ import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
+import { searchPage } from "./views/search.js";
 import { loginPage, signupPage, accountPage } from "./views/account.js";
 import { auth, currentUser } from "./api.js";
 
@@ -30,8 +31,9 @@ const NAV = [
 // ---- Routes: [pattern, title, render(params, query)] ----
 const ROUTES = [
 	[/^$/, "何をしたいですか？", () => homePage()],
-	[/^career$/, "仕事", () => eventPage("career")],
-	[/^events$/, "イベント", (_, q) => eventPage("events", q.get("category"))],
+	[/^career$/, "仕事", (_, q) => eventPage("career", null, q.get("select"))],
+	[/^events$/, "イベント", (_, q) => eventPage("events", q.get("category"), q.get("select"))],
+	[/^search$/, null, (_, q) => searchPage(q.get("q"))],
 	[/^map$/, "地図で探す", () => eventPage("all")],
 	[/^gov$/, "行政", () => topicMenuPage("gov")],
 	[/^child$/, "子育て", () => topicMenuPage("child")],
@@ -40,7 +42,7 @@ const ROUTES = [
 	[/^school$/, "学校", () => schoolsPage()],
 	[/^medicine$/, "医療", () => clinicsPage()],
 	[/^news$/, "ニュース", () => newsPage()],
-	[/^trouble$/, "困っている", () => forumListPage()],
+	[/^trouble$/, "困っている", (_, q) => forumListPage(q.get("q"))],
 	[/^trouble\/ask$/, "質問する", () => askPage()],
 	[/^trouble\/q\/(\d+)$/, "質問", (m) => questionPage(Number(m[1]))],
 	[/^about$/, "ManoLink", () => aboutPage()],
@@ -80,6 +82,7 @@ async function render() {
 	const params = new URLSearchParams(query || "");
 	const route = ROUTES.find(([re]) => re.test(path));
 	highlightNav(path);
+	document.body.classList.toggle("home", path === ""); // the top page has its banner instead of a page title
 
 	if (!route) {
 		titleEl.textContent = "ページが見つかりません";

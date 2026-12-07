@@ -2,6 +2,7 @@
 
 import { h, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
+import { searchBar } from "./search.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -42,7 +43,14 @@ export const TOPICS = {
 export function homePage() {
 	const tile = (label, href) => h("a", { class: "btn", href }, label);
 	return h("div", {},
-		h("p", { class: "center", style: "margin-top:16px" }, "何を知りたいですか？", h("br"), "近いカテゴリーを1つ選んでください"),
+		h("section", { class: "hero", "aria-labelledby": "hero-title" },
+			h("div", { class: "hero-text" },
+				h("img", { class: "hero-logo", src: "img/logo.png", alt: "", width: 72, height: 72 }),
+				h("p", { id: "hero-title", class: "hero-title" }, "マノリンク"),
+				h("p", { class: "hero-lead" }, "ろう者・難聴者のための情報サイト"),
+				h("p", { class: "hero-sub" }, "行政・子育て・仕事・イベント・医療の情報と、困りごとの相談。")),
+			searchBar("", { id: "hero-search", large: true })),
+		h("p", { class: "center", style: "margin-top:20px" }, "何を知りたいですか？", h("br"), "近いカテゴリーを1つ選んでください"),
 		h("div", { class: "tiles" },
 			tile("子育て・教育", "#/child"), tile("福祉・医療", "#/medicine"), tile("仕事・キャリア", "#/career"),
 			tile("イベント・体験", "#/events"), tile("学び", "#/learn"), tile("ニュース", "#/news")),

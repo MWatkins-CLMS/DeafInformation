@@ -14,7 +14,8 @@ const KINDS = {
 
 const RATING_OPTIONS = [{ key: 0, label: "すべて" }, { key: 1, label: "★1以上" }, { key: 2, label: "★2以上" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
 
-export function eventPage(kind, startCategory) {
+/** selectId (optional): an event to open straight away, e.g. from the search results. */
+export function eventPage(kind, startCategory, selectId) {
 	const k = KINDS[kind];
 	const allEvents = k.events();
 	const categories = k.categories();
@@ -109,6 +110,10 @@ export function eventPage(kind, startCategory) {
 		if (located.length) map.fitBounds(L.latLngBounds(located.map((e) => [e.lat, e.lon])).pad(0.3), { maxZoom: 12 });
 		else map.fitBounds([[24.0, 122.9], [45.6, 146.0]]);
 		updatePins();
+		if (selectId && allEvents.some((e) => e.id === selectId)) {
+			select(selectId, true); // highlights it and moves the map to it
+			setTimeout(() => list.querySelector(`[data-id="${CSS.escape(selectId)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 500);
+		}
 	}
 
 	function updatePins() {

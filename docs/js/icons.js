@@ -55,6 +55,11 @@ const ICONS = {
 		["path", { d: "M9.8 9.2a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.4" }],
 		["circle", { cx: 12, cy: 16.3, r: 0.4, fill: "currentColor" }],
 	],
+	// 検索: magnifying glass
+	search: [
+		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],
+		["path", { d: "m20 20-4.8-4.8" }],
+	],
 };
 
 const NS = "http://www.w3.org/2000/svg";

@@ -11,12 +11,12 @@ const meta = (p) => `${p.nickname}・${timeAgo(p.createdAt)}` + (p.mine ? "（�
 const errMsg = (e) => (e instanceof ApiError ? e.message : "エラーが起きました。");
 
 // ---------- Question list ----------
-export function forumListPage() {
+export function forumListPage(initialSearch) {
 	let category = null; // null = all
 	let sort = "new";
 	const status = statusBanner();
 	const list = h("div", { "aria-live": "polite" });
-	const search = h("input", { class: "search", type: "search", placeholder: "キーワードで探す（例：筆談、通訳、面接）", "aria-label": "キーワードで探す" });
+	const search = h("input", { class: "search", type: "search", placeholder: "キーワードで探す（例：筆談、通訳、面接）", "aria-label": "キーワードで探す", value: initialSearch ?? "" });
 	const searchForm = h("form", { role: "search", onsubmit: (e) => { e.preventDefault(); load(); } }, search);
 
 	const catChips = chipRow([{ key: "", label: "すべて" }, ...CATS], (k) => k === (category ?? ""), (k) => { category = k || null; catChips.refresh(); load(); }, "カテゴリー");
