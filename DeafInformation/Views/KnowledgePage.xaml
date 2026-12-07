@@ -9,7 +9,7 @@
          Models/LearningInfo.cs. (Replaces the earlier placeholder buttons 福祉 / 医療 / 学び.) -->
     <ScrollView>
         <VerticalStackLayout>
-            <Label Text="何を知りたいですか？" FontSize="Medium" FontAttributes="Bold" Margin="20,16,20,0"/>
+            <Label Text="何を知りたいですか？" FontSize="{StaticResource FontMedium}" FontAttributes="Bold" Margin="20,16,20,0"/>
             <FlexLayout Wrap="Wrap" AlignItems="Start" AlignContent="Start">
                 <Button Text="手話を学ぶ" Margin="20" WidthRequest="250" HeightRequest="100"
                         Clicked="OnSignLanguageClicked"/>

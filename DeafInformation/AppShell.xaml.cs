@@ -1,4 +1,5 @@
-﻿using DeafInformation.Views;
+﻿using DeafInformation.Services;
+using DeafInformation.Views;
 
 namespace DeafInformation
 {
@@ -44,6 +45,36 @@ namespace DeafInformation
 
             SizeChanged += (_, _) => UpdateSidebarForWidth(Width); // phones/tablets; desktop windows are handled in App.xaml.cs
             Navigated += (_, _) => CloseSidebarIfOverlay();
+
+            // Light/dark switch at the top right of every page
+            Navigated += (_, _) => AddThemeToggle(CurrentPage);
+            if (Application.Current is { } app)
+                app.RequestedThemeChanged += (_, _) => AddThemeToggle(CurrentPage);
+        }
+
+        // ---- Light / dark switch (top right) ----
+
+        private const string ThemeToggleId = "ThemeToggle";
+
+        /// <summary>
+        /// Puts the light/dark switch in the page's toolbar (shown at the top right) and sets its label for the
+        /// current theme: it shows the mode you'll switch TO. The choice is remembered (Services/ThemeSettings.cs).
+        /// </summary>
+        private static void AddThemeToggle(Page? page)
+        {
+            if (page is null)
+                return;
+
+            var toggle = page.ToolbarItems.FirstOrDefault(t => t.AutomationId == ThemeToggleId);
+            if (toggle is null)
+            {
+                toggle = new ToolbarItem { AutomationId = ThemeToggleId, Order = ToolbarItemOrder.Primary, Priority = 100 };
+                toggle.Clicked += (_, _) => ThemeSettings.Toggle();
+                page.ToolbarItems.Add(toggle);
+            }
+
+            toggle.Text = ThemeSettings.IsDark ? "☀ ライトモード" : "🌙 ダークモード";
+            SemanticProperties.SetDescription(toggle, ThemeSettings.IsDark ? "ライトモードに切り替える" : "ダークモードに切り替える");
         }
 
         // ---- Sidebar (flyout) that adapts to the screen size ----

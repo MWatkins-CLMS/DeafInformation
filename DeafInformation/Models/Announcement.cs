@@ -33,7 +33,7 @@ public class Announcement : INotifyPropertyChanged
         "important" => Color.FromArgb("#C62828"),
         "update" => Color.FromArgb("#2E7D32"),
         "event" => Color.FromArgb("#6A1B9A"),
-        _ => Color.FromArgb("#1F3A68"),
+        _ => Color.FromArgb("#1776CF"), // BrandBlue
     };
 
     /// <summary>e.g. "2026年12月1日" (Japan time).</summary>

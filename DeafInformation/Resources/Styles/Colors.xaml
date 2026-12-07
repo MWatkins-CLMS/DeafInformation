@@ -5,12 +5,23 @@
 
     <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
+    <!-- マノリンク brand palette.
+         Primary:   BrandBlue #1776CF, BrandSteel #457EB5, BrandCyan #0197CE
+         Secondary: BrandMint #ACD8D8, BrandTeal #5DCDCD
+         Readability (WCAG): white text is fine on BrandBlue (4.6:1); on BrandSteel only for large/bold text (4.3:1);
+         never put text on BrandCyan (3.3:1). Use dark text on BrandMint / BrandTeal. -->
+    <Color x:Key="BrandBlue">#1776CF</Color>
+    <Color x:Key="BrandSteel">#457EB5</Color>
+    <Color x:Key="BrandCyan">#0197CE</Color>
+    <Color x:Key="BrandMint">#ACD8D8</Color>
+    <Color x:Key="BrandTeal">#5DCDCD</Color>
+
+    <Color x:Key="Primary">#1776CF</Color>
+    <Color x:Key="PrimaryDark">#5DCDCD</Color>
     <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <Color x:Key="Secondary">#ACD8D8</Color>
+    <Color x:Key="SecondaryDarkText">#5DCDCD</Color>
+    <Color x:Key="Tertiary">#457EB5</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>

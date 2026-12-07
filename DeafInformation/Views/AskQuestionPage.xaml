@@ -8,12 +8,12 @@
         <VerticalStackLayout Padding="16" Spacing="6" MaximumWidthRequest="800">
 
             <!-- Privacy notice: people are writing about discrimination and personal situations -->
-            <Border BackgroundColor="#FFF6E0" Stroke="#E0B040" Padding="12,8">
+            <Border BackgroundColor="{DynamicResource NoticeBackground}" Stroke="{DynamicResource NoticeBorder}" Padding="12,8">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="投稿する前に" FontAttributes="Bold"/>
-                    <Label FontSize="Small" Text="・本名、住所、電話番号、勤務先や学校の名前など、あなたや他の人がわかる情報は書かないでください。"/>
-                    <Label FontSize="Small" Text="・質問はだれでも読めます。ニックネームだけが表示されます。"/>
-                    <Label FontSize="Small" Text="・ほかの人を傷つける書き込みは、通報されると非表示になります。"/>
+                    <Label FontSize="{StaticResource FontSmall}" Text="・本名、住所、電話番号、勤務先や学校の名前など、あなたや他の人がわかる情報は書かないでください。"/>
+                    <Label FontSize="{StaticResource FontSmall}" Text="・質問はだれでも読めます。ニックネームだけが表示されます。"/>
+                    <Label FontSize="{StaticResource FontSmall}" Text="・ほかの人を傷つける書き込みは、通報されると非表示になります。"/>
                 </VerticalStackLayout>
             </Border>
 
@@ -33,7 +33,7 @@
             <Label x:Name="ErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4" Margin="0,8,0,0"/>
 
             <Button x:Name="SubmitButton" Text="質問を投稿する" Clicked="OnSubmitClicked" Margin="0,12,0,0"
-                    BackgroundColor="DarkGreen" TextColor="White" FontAttributes="Bold"/>
+                    BackgroundColor="{StaticResource BrandBlue}" TextColor="White" FontAttributes="Bold"/>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

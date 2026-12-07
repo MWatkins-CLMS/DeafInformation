@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Shared text sizes. Pages use these instead of the built-in "Small" / "Medium" / "Large", so the whole app's
+  text can be made bigger or smaller here in one place. (Default text size for labels, buttons and input boxes
+  is in Styles.xaml.)
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <x:Double x:Key="FontSmall">16</x:Double>    <!-- notes, meta lines, chips (was "Small") -->
+    <x:Double x:Key="FontMedium">20</x:Double>   <!-- titles of items (was "Medium") -->
+    <x:Double x:Key="FontLarge">25</x:Double>    <!-- page headers (was "Large") -->
+</ResourceDictionary>

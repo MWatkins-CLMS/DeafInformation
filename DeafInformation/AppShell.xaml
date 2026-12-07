@@ -5,22 +5,23 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:views="clr-namespace:DeafInformation.Views"
     Title="DeafInformation"
+    FlyoutBackgroundColor="{DynamicResource SidebarBackground}"
+    Shell.ForegroundColor="{AppThemeBinding Light=#1A202C, Dark=#E6EEF5}"
+    Shell.TitleColor="{AppThemeBinding Light=#1A202C, Dark=#E6EEF5}"
     FlyoutBehavior="Locked">
+    <!-- Sidebar color: SidebarBackground (mint in light mode, dark teal in dark mode; Resources/Styles/*Theme.xaml) -->
     <!-- FlyoutBehavior switches between Locked (wide windows) and Flyout (narrow windows/phones) in AppShell.xaml.cs -->
 
     <Shell.FlyoutHeader>
         <VerticalStackLayout>
             <Image Source="manosense_logo.png" HorizontalOptions="Center" HeightRequest="100" WidthRequest="100"/>
             <Label Text="マノリンク"
-                   FontSize="28"
+                   FontSize="32"
                    
                    HorizontalOptions="Center"/>
         </VerticalStackLayout>
     </Shell.FlyoutHeader>
 
-    <Shell.FlyoutBackgroundColor>
-        <Color>teal</Color>
-    </Shell.FlyoutBackgroundColor>
 
     <Shell.Resources>
         <!-- Look for a sidebar item nested under the one above it (e.g. 福祉 under 政府): indented, with "└".
@@ -29,12 +30,23 @@
              so the binding to "Text" must be resolved at run time. -->
         <DataTemplate x:Key="SubMenuItemTemplate" x:DataType="{x:Null}">
             <Grid ColumnDefinitions="Auto,*" HeightRequest="40" Padding="72,0,0,0" ColumnSpacing="6"
-                  SemanticProperties.Description="{Binding Text, StringFormat='政府 の中の {0}'}">
-                <Label Text="└" VerticalOptions="Center" TextColor="#D0E8E8"/>
-                <Label Grid.Column="1" Text="{Binding Text}" VerticalOptions="Center" FontSize="14"/>
+                  SemanticProperties.Description="{Binding Text, StringFormat='行政 の中の {0}'}">
+                <Label Text="└" VerticalOptions="Center" TextColor="{DynamicResource SidebarSubText}"/>
+                <Label Grid.Column="1" Text="{Binding Text}" VerticalOptions="Center" FontSize="16"/>
             </Grid>
         </DataTemplate>
     </Shell.Resources>
+
+    <!-- Look for every other sidebar item: same position as the built-in look, with larger text (16).
+         x:DataType is null for the same reason as above. -->
+    <Shell.MenuItemTemplate>
+        <DataTemplate x:DataType="{x:Null}">
+            <!-- SemanticProperties.Description gives screen readers the item's name (without it they read a class name) -->
+            <Grid HeightRequest="48" Padding="52,0,0,0" SemanticProperties.Description="{Binding Text}">
+                <Label Text="{Binding Text}" VerticalOptions="Center" FontSize="16"/>
+            </Grid>
+        </DataTemplate>
+    </Shell.MenuItemTemplate>
     <!-- The app's start page. Route="EntryPage" lets トップページへ戻す jump straight back here with "//EntryPage". -->
     <ShellContent
                   ContentTemplate="{DataTemplate views:EntryPage}"
@@ -43,13 +55,13 @@
                   />
     <MenuFlyoutItem Text="仕事" Clicked="GoToCareer"/>
     
-    <MenuFlyoutItem Text="政府" Clicked="GoToGov"/>
+    <MenuFlyoutItem Text="行政" Clicked="GoToGov"/>
     <!-- 福祉 is nested under 政府 (it is also the 福祉サービス button on the 政府 page) -->
     <MenuFlyoutItem Text="福祉" Clicked="GoToWelfare" Shell.MenuItemTemplate="{StaticResource SubMenuItemTemplate}"/>
     <MenuFlyoutItem Text="子育て" Clicked="GoToChild"/>
     <MenuFlyoutItem Text="学校" Clicked="GoToSchool"/>
     <MenuFlyoutItem Text="イベント" Clicked="GoToEvent"/>
-    <MenuFlyoutItem Text="病気" Clicked="GoToMed"/>
+    <MenuFlyoutItem Text="医療" Clicked="GoToMed"/>
     <MenuFlyoutItem Text="ニュース" Clicked="GoToNews"/>
 
     <MenuFlyoutSeparator/>

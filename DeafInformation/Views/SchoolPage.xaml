@@ -10,7 +10,7 @@
     <ContentPage.Resources>
         <views:RatingToStarConverter x:Key="RatingToStar"/>
         <Style x:Key="StarLabel" TargetType="Label">
-            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontSize" Value="32"/>
             <Setter Property="TextColor" Value="Gold"/>
             <Setter Property="Padding" Value="2,0"/>
             <Setter Property="VerticalOptions" Value="Center"/>
@@ -19,16 +19,16 @@
 
     <CollectionView SelectionMode="Single" x:Name="SchoolLists" EmptyView="学校の情報はまだありません">
         <CollectionView.Header>
-            <VerticalStackLayout BackgroundColor="Blue" Padding="5">
-                <Label Text="Schools" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+            <VerticalStackLayout BackgroundColor="{DynamicResource HeaderBackground}" Padding="5">
+                <Label Text="Schools" TextColor="White" HorizontalOptions="Center" FontSize="{StaticResource FontLarge}" FontAttributes="Bold"/>
                 <!-- Shown only when the ratings server can't be reached -->
                 <Label x:Name="StatusLabel" IsVisible="False" HorizontalOptions="Center"
                        TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
             </VerticalStackLayout>
         </CollectionView.Header>
         <CollectionView.Footer>
-            <VerticalStackLayout Background="Blue" Padding="5">
-                <Label Text="Return to home" HorizontalOptions="Center" FontSize="Large" FontAttributes="Bold"/>
+            <VerticalStackLayout Background="{DynamicResource HeaderBackground}" Padding="5">
+                <Label Text="Return to home" TextColor="White" HorizontalOptions="Center" FontSize="{StaticResource FontLarge}" FontAttributes="Bold"/>
             </VerticalStackLayout>
         </CollectionView.Footer>
         <CollectionView.ItemTemplate>
@@ -41,8 +41,8 @@
                         </Grid.ColumnDefinitions>
 
                         <VerticalStackLayout Grid.Column="1" Grid.Row="0" VerticalOptions="Start">
-                            <Label Text="{Binding SchoolName}" FontSize="Medium" FontAttributes="Bold"/>
-                            <Label Text="{Binding Teachers}" FontSize="Medium" FontAttributes="Italic"/>
+                            <Label Text="{Binding SchoolName}" FontSize="{StaticResource FontMedium}" FontAttributes="Bold"/>
+                            <Label Text="{Binding Teachers}" FontSize="{StaticResource FontMedium}" FontAttributes="Italic"/>
                             <Label Text="{Binding FullAddress}"/>
                             <!-- Students' average rating, from the shared ratings server -->
                             <Label FontAttributes="Bold" Margin="0,6,0,0">
@@ -53,7 +53,7 @@
                                     </FormattedString>
                                 </Label.FormattedText>
                             </Label>
-                            <Label Text="あなたの評価" FontSize="Small" Margin="0,4,0,0"/>
+                            <Label Text="あなたの評価" FontSize="{StaticResource FontSmall}" Margin="0,4,0,0"/>
                             <!-- Your own 5-star rating: tap a star to rate, tap the same star again to clear -->
                             <HorizontalStackLayout Spacing="2"
                                                    SemanticProperties.Description="{Binding RatingText}">

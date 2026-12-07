@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  DARK THEME colors: same keys as LightTheme.xaml, built from the same brand palette.
+  Deep navy backgrounds taken from the brand blues, dark teal from the mint/teal, and the brand teal #5DCDCD
+  for accents and small colored text (it reads well on dark; #1776CF text would be too dim here).
+  All text/background pairs below keep at least the WCAG AA contrast of 4.5:1.
+-->
+<ResourceDictionary x:Class="DeafInformation.Resources.Styles.DarkTheme"
+                    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Backgrounds -->
+    <Color x:Key="PageBackground">#0F1E2B</Color>
+    <Color x:Key="SurfaceBackground">#182A3A</Color>
+    <Color x:Key="SubtleBackground">#142533</Color>
+    <Color x:Key="TintBackground">#1C3D40</Color>
+    <Color x:Key="SidebarBackground">#17363A</Color>
+
+    <!-- Lines -->
+    <Color x:Key="SurfaceBorder">#2C4459</Color>
+    <Color x:Key="DividerColor">#2C4459</Color>
+    <Color x:Key="AccentLine">#5DCDCD</Color>
+
+    <!-- Text -->
+    <Color x:Key="TextPrimary">#E6EEF5</Color>
+    <Color x:Key="TextSecondary">#B4C3D1</Color>
+    <Color x:Key="TextMuted">#8FA3B5</Color>
+    <Color x:Key="AccentText">#5DCDCD</Color>
+    <Color x:Key="SidebarSubText">#5DCDCD</Color>
+
+    <!-- Header bars -->
+    <Color x:Key="HeaderBackground">#1776CF</Color>
+
+    <!-- Filter / action chips -->
+    <Color x:Key="ChipOffBackground">#22474A</Color>
+    <Color x:Key="ChipOffText">#E6EEF5</Color>
+    <Color x:Key="ChipOnBackground">#5DCDCD</Color>
+    <Color x:Key="ChipOnText">#0F1E2B</Color>
+
+    <!-- Meaningful colors -->
+    <Color x:Key="ImportantBackground">#3A2226</Color>
+    <Color x:Key="ImportantBorder">#7A3A40</Color>
+    <Color x:Key="NoticeBackground">#3A3220</Color>
+    <Color x:Key="NoticeBorder">#8A6D1F</Color>
+    <Color x:Key="NoticeText">#F0C860</Color>
+    <Color x:Key="SolvedBackground">#1E3A26</Color>
+    <Color x:Key="SolvedText">#81C784</Color>
+    <Color x:Key="UnansweredText">#FFB74D</Color>
+</ResourceDictionary>
