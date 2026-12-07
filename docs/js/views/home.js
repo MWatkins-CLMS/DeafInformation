@@ -4,6 +4,7 @@ import { h, pageHeader } from "../ui.js";
 import { DATA } from "../data.js";
 import { searchBar } from "./search.js";
 import { icon } from "../icons.js";
+import { currentUser } from "../api.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -60,9 +61,21 @@ export function homePage() {
 			category("子育て・教育", "#/child", "family"), category("福祉・医療", "#/medicine", "medical"),
 			category("仕事・キャリア", "#/career", "work"), category("イベント・体験", "#/events", "event"),
 			category("学び", "#/learn", "book"), category("ニュース", "#/news", "news")),
-		h("p", { class: "center" }, "決められない場合", h("br"), "近いものを1つ選んでください"),
-		h("div", { class: "tiles wide" },
-			tile("知りたい", "#/learn"), tile("探している", "#/map"), tile("やってみたい", "#/events?category=experience"), tile("困っている", "#/trouble")));
+		// Three columns: a banner, the four "決められない場合" buttons (2×2), and a community banner.
+		// Below 1000px wide they stack: banner, buttons, banner.
+		h("div", { class: "home-split" },
+			h("section", { class: "side-hero", "aria-labelledby": "undecided-title" },
+				icon("compass"),
+				h("p", { id: "undecided-title", class: "side-hero-title" }, "決められない場合"),
+				h("p", {}, "近いものを1つ選んでください")),
+			h("div", { class: "tiles quad", "data-max-cols": 2, role: "group", "aria-labelledby": "undecided-title" },
+				tile("知りたい", "#/learn"), tile("探している", "#/map"), tile("やってみたい", "#/events?category=experience"), tile("困っている", "#/trouble")),
+			h("section", { class: "side-hero", "aria-labelledby": "community-title" },
+				icon("community"),
+				h("p", { id: "community-title", class: "side-hero-title" }, "仲間とつながろう"),
+				h("p", {}, "同じ経験をした人と、情報や悩みを分かち合えます。"),
+				// Signed in: straight to the 困っている community. Otherwise: create an account first.
+				h("a", { class: "btn join", href: currentUser() ? "#/trouble" : "#/signup" }, "コミュニティに参加する"))));
 }
 
 /** 行政 / 子育て / 知りたい: a grid of topic buttons. */

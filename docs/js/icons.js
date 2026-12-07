@@ -65,6 +65,20 @@ const ICONS = {
 		["circle", { cx: 12, cy: 12, r: 9.5 }],
 		["path", { d: "M8 12h8M12.5 8.5 16 12l-3.5 3.5" }],
 	],
+	// コミュニティ: three people
+	community: [
+		["circle", { cx: 12, cy: 7, r: 3 }],
+		["path", { d: "M6.5 20v-1.5a5.5 5.5 0 0 1 11 0V20" }],
+		["circle", { cx: 5, cy: 9.5, r: 2.2 }],
+		["path", { d: "M1.5 19v-1a3.5 3.5 0 0 1 4-3.5" }],
+		["circle", { cx: 19, cy: 9.5, r: 2.2 }],
+		["path", { d: "M22.5 19v-1a3.5 3.5 0 0 0-4-3.5" }],
+	],
+	// 決められない場合: compass
+	compass: [
+		["circle", { cx: 12, cy: 12, r: 9.5 }],
+		["path", { d: "m15.5 8.5-2 5-5 2 2-5z" }],
+	],
 	// 検索: magnifying glass
 	search: [
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],

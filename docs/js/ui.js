@@ -100,7 +100,8 @@ export function arrangeTiles() {
 		const w = parseFloat(cs.getPropertyValue("--tile-w"));
 		const gap = parseFloat(cs.getPropertyValue("--gap"));
 		const room = t.parentElement.clientWidth - 24; // the group's side padding
-		const max = Math.max(1, Math.floor((room + gap) / (w + gap)));
+		const fit = Math.max(1, Math.floor((room + gap) / (w + gap)));
+		const max = t.dataset.maxCols ? Math.min(fit, Number(t.dataset.maxCols)) : fit; // data-max-cols="2": never wider than 2
 		t.style.setProperty("--cols", tileColumns(t.children.length, max));
 	}
 }
