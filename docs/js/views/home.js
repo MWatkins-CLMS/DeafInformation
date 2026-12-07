@@ -102,20 +102,6 @@ export function reviewsPage() {
 			category("イベント", "#/events", "event"), category("仕事", "#/career", "work")));
 }
 
-/** イベントを作る: not built yet. Signed-in people get here from the top page; others are asked to sign in. */
-export function createEventPage() {
-	const box = (...children) => h("div", { class: "section", style: "max-width:640px" }, h("div", { class: "card" }, ...children));
-	if (!currentUser()) {
-		return box(
-			h("p", {}, "イベントを作るには、ログインしてください。"),
-			h("p", {}, h("a", { class: "btn primary", href: "#/login" }, "ログイン"), " ", h("a", { class: "btn outline", href: "#/signup" }, "新規登録")));
-	}
-	return box(
-		h("h2", { style: "margin-top:0" }, "イベントを作る"),
-		h("p", {}, "イベントを作る機能は準備中です。"),
-		h("p", {}, h("a", { href: "#/events" }, "今あるイベントを見る")));
-}
-
 /** 行政 / 子育て / 知りたい: a grid of topic buttons. */
 export function topicMenuPage(group) {
 	const t = TOPICS[group];

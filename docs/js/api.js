@@ -31,6 +31,19 @@ const CODE_MESSAGES = {
 	too_many_attempts: "ログインの失敗が続いたため、しばらくログインできません。15分ほど待ってからお試しください。",
 	session_expired: "ログインの有効期限が切れました。もう一度ログインしてください。",
 	login_required: "ログインの有効期限が切れました。もう一度ログインしてください。",
+	// イベントを作る
+	bad_title: "イベント名を入力してください（100文字まで）。",
+	bad_organizer: "主催者を入力してください（60文字まで）。",
+	bad_categories: "イベントの種類を1つ以上選んでください。",
+	bad_startsAt: "日にちと時間を正しく入力してください。",
+	bad_startsAt_past: "過ぎた日時のイベントは登録できません。",
+	bad_prefecture: "都道府県を選んでください。",
+	bad_location: "地図の場所が日本の外になっています。地図で場所を選び直してください。",
+	bad_url: "リンクは https:// から始まるURLを入力してください。",
+	bad_description: "説明は2000文字までです。",
+	bad_venue: "会場名は60文字までです。",
+	bad_address: "住所は100文字までです。",
+	too_many_events: "1日に登録できるイベントは10件までです。明日またお試しください。",
 };
 
 /** An API failure whose message is already written for the user (in Japanese). code is the server's error code, if any. */
@@ -143,6 +156,13 @@ export const forum = {
 	report: (targetType, targetId, reason) => request("POST", "forum/reports", { deviceId: deviceId(), targetType, targetId, reason }),
 	deleteQuestion: (id) => request("DELETE", `forum/questions/${id}?deviceId=${q(deviceId())}`),
 	deleteAnswer: (id) => request("DELETE", `forum/answers/${id}?deviceId=${q(deviceId())}`),
+};
+
+// ---- Events posted by signed-in users ----
+export const userEvents = {
+	list: () => request("GET", `events?deviceId=${q(deviceId())}`),
+	create: (event) => request("POST", "events", event),
+	remove: (id) => request("DELETE", `events/${q(String(id).replace("user-event-", ""))}`),
 };
 
 // ---- News ----

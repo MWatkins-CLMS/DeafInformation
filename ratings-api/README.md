@@ -88,6 +88,20 @@ The client sends the token as `Authorization: Bearer <token>`. For ratings and f
 - After 10 wrong passwords for one user name in 15 minutes, sign-in for that name is refused until the 15 minutes pass.
 - Error responses carry a `code` (`username_taken`, `bad_login`, `too_many_attempts`, `session_expired`, …) that the website turns into Japanese messages (`docs/js/api.js`).
 
+## Events posted on the website (イベントを作る)
+
+`src/events.ts`, table in `migrations/0005_create_events.sql`. Signed-in users post events on the website; they show on the イベント page and map with the app's sample events, and can be rated like them (id `user-event-<n>`).
+
+| Request | What it does |
+|---|---|
+| `GET /events?deviceId=` | Upcoming events (and ones that started in the last day), soonest first; `mine` marks your own |
+| `POST /events` (signed in) | `{title, organizer, categories[], hasInterpreter, startsAt "YYYY-MM-DDTHH:MM" (Japan time), online, prefecture, address, venue, lat, lon, description, url}` |
+| `DELETE /events/<n>` (signed in) | The poster removes their own event (hidden, not erased) |
+
+- Categories must match `EventCategories` in the app (`sign-language`, `social`, `cultural`, `experience`).
+- No past dates; the map point must be in Japan; links must be http(s). At most 10 events per account per day.
+- Limits: title 100, organizer 60, venue 60, address 100, description 2000, URL 300 characters.
+
 ## Run it on your PC
 
 ```powershell

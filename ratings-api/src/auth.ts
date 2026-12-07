@@ -189,6 +189,11 @@ async function newSession(env: Env, userId: number): Promise<string> {
 	return token;
 }
 
+/** The signed-in account for this request, or null (used by events.ts). */
+export async function signedInUser(request: Request, env: Env): Promise<{ owner_id: string; nickname: string } | null> {
+	return (await session(request, env)).user;
+}
+
 /** The signed-in user for this request, if any. tokenSent tells a missing token from an invalid one. */
 async function session(request: Request, env: Env): Promise<{ tokenSent: boolean; user: UserRow | null }> {
 	const token = bearer(request);

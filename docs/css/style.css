@@ -188,6 +188,15 @@ a.result:hover, .result a:hover { border-color: var(--brand-blue); }
 	.search-bar .btn { padding: 9px 14px; }
 }
 
+/* イベントを作る */
+.map.picker { height: 300px; margin-top: 8px; }
+.picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.plain legend { font-weight: bold; margin: 12px 0 4px; padding: 0; }
+.check-row { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.event-desc { margin: 6px 0; color: var(--text-2); }
+
 /* ---------- Common pieces ---------- */
 .section { padding: 12px 20px; }
 .btn {

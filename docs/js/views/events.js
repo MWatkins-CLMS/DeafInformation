@@ -5,6 +5,7 @@
 import { h, mount, pageHeader, statusBanner, starButtons, averageText, jpDateTime, chipRow } from "../ui.js";
 import { DATA } from "../data.js";
 import { tapStar, loadRatings } from "./rated.js";
+import { userEvents } from "../api.js";
 
 const KINDS = {
 	events: { header: "Events", events: () => DATA.events, categories: () => DATA.eventCategories },
@@ -15,9 +16,16 @@ const KINDS = {
 const RATING_OPTIONS = [{ key: 0, label: "すべて" }, { key: 1, label: "★1以上" }, { key: 2, label: "★2以上" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
 
 /** selectId (optional): an event to open straight away, e.g. from the search results. */
-export function eventPage(kind, startCategory, selectId) {
+export async function eventPage(kind, startCategory, selectId) {
 	const k = KINDS[kind];
-	const allEvents = k.events();
+	let allEvents = k.events();
+	// Events posted by users (イベントを作る) join the sample events on the イベント page and the map.
+	let userLoadFailed = false;
+	if (kind !== "career") {
+		try {
+			allEvents = [...allEvents, ...(await userEvents.list())].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+		} catch { userLoadFailed = true; }
+	}
 	const categories = k.categories();
 	const catLabel = Object.fromEntries(categories.map((c) => [c.key, c.label]));
 
@@ -77,7 +85,7 @@ export function eventPage(kind, startCategory, selectId) {
 		const place = e.venue ? `${e.venue}（${e.prefecture}${e.address ?? ""}）` : `${e.prefecture}${e.address ?? ""}`;
 		return h("article", {
 			class: "card event", "data-id": e.id, "aria-current": e.id === selectedId ? "true" : null,
-			onclick: (ev) => { if (!ev.target.closest(".star")) select(e.id, true); },
+			onclick: (ev) => { if (!ev.target.closest(".star, a, button")) select(e.id, true); },
 		},
 			h("h3", {}, e.title),
 			h("div", { class: "types" }, e.categories.map((c) => catLabel[c]).filter(Boolean).join("・")),
@@ -85,9 +93,22 @@ export function eventPage(kind, startCategory, selectId) {
 			h("div", { class: "date" }, jpDateTime(e.startsAt)),
 			h("div", { class: "org" }, e.organizer),
 			h("div", {}, place),
+			e.postedBy ? h("div", { class: "small muted" }, `投稿：${e.postedBy}`) : null,
+			e.description ? h("p", { class: "small prewrap event-desc" }, e.description) : null,
+			e.url ? h("a", { class: "small", href: e.url, target: "_blank", rel: "noopener noreferrer" }, "詳しい情報 ↗") : null,
+			e.mine ? h("button", { class: "chip", type: "button", style: "margin-top:6px", onclick: () => removeEvent(e) }, "このイベントを削除") : null,
 			h("div", { class: "rating-line" }, "ろう者にやさしい度　", averageText(s?.average ?? 0, s?.count ?? 0)),
 			h("div", { class: "small" }, "あなたの評価"),
 			starButtons(s?.myRating ?? 0, (star) => tapStar(e, star, summaries, status, apply)));
+	}
+
+	async function removeEvent(e) {
+		if (!confirm(`「${e.title}」を削除しますか？`)) return;
+		try {
+			await userEvents.remove(e.id);
+			allEvents = allEvents.filter((x) => x.id !== e.id);
+			apply();
+		} catch (err) { status.show(err.message || "削除できませんでした。"); }
 	}
 
 	// ---- map (Leaflet + 地理院タイル) ----
@@ -145,7 +166,9 @@ export function eventPage(kind, startCategory, selectId) {
 		panel, countEl,
 		h("div", { class: "section", style: "padding:0 10px" }, status),
 		pageHeader(k.header),
+		kind === "events" ? h("div", { class: "section", style: "padding-bottom:0;text-align:right" }, h("a", { class: "btn primary", href: "#/events/new" }, "＋ イベントを作る")) : null,
 		list);
+	if (userLoadFailed) status.show("投稿されたイベントを読み込めませんでした。サンプルのイベントだけを表示しています。");
 
 	apply();
 	requestAnimationFrame(() => requestAnimationFrame(initMap)); // after the page is on screen, so the map knows its size

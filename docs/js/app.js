@@ -4,7 +4,8 @@
 
 import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
-import { homePage, topicMenuPage, infoPage, aboutPage, reviewsPage, createEventPage, TOPICS } from "./views/home.js";
+import { homePage, topicMenuPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
+import { createEventPage } from "./views/create-event.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
