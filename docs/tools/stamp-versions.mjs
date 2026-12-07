@@ -10,7 +10,7 @@
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, relative, dirname } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,7 +19,7 @@ const url = (file) => `${file}?v=${tag(file)}`;
 
 const modules = (function walk(dir) {
 	return readdirSync(join(docs, dir), { withFileTypes: true }).flatMap((e) =>
-		e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".js") ? [relative(docs, join(dir, e.name)).replaceAll("\\", "/")] : []);
+		e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".js") ? [join(dir, e.name).replaceAll("\\", "/")] : []);
 })("js").sort();
 
 const importMap = JSON.stringify({ imports: Object.fromEntries(modules.map((m) => [`./${m}`, `./${url(m)}`])) }, null, "\t")

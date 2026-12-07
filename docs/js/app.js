@@ -26,7 +26,6 @@ const NAV = [
 	{ label: "困っている", href: "#/trouble", icon: "help" },
 	{ sep: true },
 	{ label: "ManoLink", href: "#/about", logo: true }, // the マノリンク logo itself
-	{ label: "トップページへ戻す", href: "#/", icon: "home" },
 ];
 
 // ---- Routes: [pattern, title, render(params, query)] ----
