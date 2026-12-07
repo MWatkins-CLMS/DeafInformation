@@ -79,6 +79,16 @@ const ICONS = {
 		["circle", { cx: 12, cy: 12, r: 9.5 }],
 		["path", { d: "m15.5 8.5-2 5-5 2 2-5z" }],
 	],
+	// サービス紹介: "i" in a circle
+	info: [
+		["circle", { cx: 12, cy: 12, r: 9.5 }],
+		["path", { d: "M12 11v6" }],
+		["circle", { cx: 12, cy: 7.6, r: 0.5, fill: "currentColor" }],
+	],
+	// 口コミ: star
+	star: [
+		["path", { d: "m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" }],
+	],
 	// 検索: magnifying glass
 	search: [
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],

@@ -41,13 +41,15 @@ export const TOPICS = {
 	},
 };
 
+// Category button: an icon on top, the name, and a circled arrow after it.
+const category = (label, href, iconName) => h("a", { class: "btn category", href },
+	icon(iconName),
+	h("span", { class: "category-label" }, label, icon("arrowCircle")));
+
 /** Top page (the app's EntryPage). */
 export function homePage() {
 	const tile = (label, href) => h("a", { class: "btn", href }, label);
-	// The six category buttons: an icon on top, the name, and a circled arrow after it.
-	const category = (label, href, iconName) => h("a", { class: "btn category", href },
-		icon(iconName),
-		h("span", { class: "category-label" }, label, icon("arrowCircle")));
+	const signedIn = !!currentUser();
 	return h("div", {},
 		h("section", { class: "hero", "aria-labelledby": "hero-title" },
 			h("div", { class: "hero-text" },
@@ -75,7 +77,43 @@ export function homePage() {
 				h("p", { id: "community-title", class: "side-hero-title" }, "仲間とつながろう"),
 				h("p", {}, "同じ経験をした人と、情報や悩みを分かち合えます。"),
 				// Signed in: straight to the 困っている community. Otherwise: create an account first.
-				h("a", { class: "btn join", href: currentUser() ? "#/trouble" : "#/signup" }, "コミュニティに参加する"))));
+				h("a", { class: "btn join", href: signedIn ? "#/trouble" : "#/signup" }, "コミュニティに参加する"))),
+		// Narrow banner: explanation | three joined buttons | 誰かに相談する
+		h("section", { class: "strip-hero", "aria-labelledby": "strip-title" },
+			h("div", { class: "strip-text" },
+				h("p", { id: "strip-title", class: "strip-title" }, "マノリンクでできること"),
+				h("p", {}, "サービスの紹介を読んだり、イベントを探したり、病院や学校の口コミを確かめたりできます。（サンプルの説明文です）")),
+			h("div", { class: "split-buttons", role: "group", "aria-label": "マノリンクでできること" },
+				h("a", { href: "#/about" }, icon("info"), h("span", {}, "サービス紹介")),
+				// Signed in: make an event. Not signed in: look at the events.
+				signedIn
+					? h("a", { href: "#/events/new" }, icon("event"), h("span", {}, "イベントを作る"))
+					: h("a", { href: "#/events" }, icon("event"), h("span", {}, "イベントを見る")),
+				h("a", { href: "#/reviews" }, icon("star"), h("span", {}, "口コミを見る"))),
+			h("a", { class: "btn join strip-talk", href: "#/trouble" }, icon("help"), h("span", {}, "誰かに相談する"))));
+}
+
+/** 口コミ・評価: where the star ratings are (the 4 rated lists). */
+export function reviewsPage() {
+	return h("div", {},
+		pageHeader("口コミ・評価", "みんなの評価を見たり、あなたの評価をつけたりできます"),
+		h("div", { class: "tiles" },
+			category("医療", "#/medicine", "medical"), category("学校", "#/school", "school"),
+			category("イベント", "#/events", "event"), category("仕事", "#/career", "work")));
+}
+
+/** イベントを作る: not built yet. Signed-in people get here from the top page; others are asked to sign in. */
+export function createEventPage() {
+	const box = (...children) => h("div", { class: "section", style: "max-width:640px" }, h("div", { class: "card" }, ...children));
+	if (!currentUser()) {
+		return box(
+			h("p", {}, "イベントを作るには、ログインしてください。"),
+			h("p", {}, h("a", { class: "btn primary", href: "#/login" }, "ログイン"), " ", h("a", { class: "btn outline", href: "#/signup" }, "新規登録")));
+	}
+	return box(
+		h("h2", { style: "margin-top:0" }, "イベントを作る"),
+		h("p", {}, "イベントを作る機能は準備中です。"),
+		h("p", {}, h("a", { href: "#/events" }, "今あるイベントを見る")));
 }
 
 /** 行政 / 子育て / 知りたい: a grid of topic buttons. */

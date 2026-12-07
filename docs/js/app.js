@@ -4,7 +4,7 @@
 
 import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
-import { homePage, topicMenuPage, infoPage, aboutPage, TOPICS } from "./views/home.js";
+import { homePage, topicMenuPage, infoPage, aboutPage, reviewsPage, createEventPage, TOPICS } from "./views/home.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
@@ -33,6 +33,8 @@ const ROUTES = [
 	[/^career$/, "仕事", (_, q) => eventPage("career", null, q.get("select"))],
 	[/^events$/, "イベント", (_, q) => eventPage("events", q.get("category"), q.get("select"))],
 	[/^search$/, null, (_, q) => searchPage(q.get("q"))],
+	[/^events\/new$/, "イベントを作る", () => createEventPage()],
+	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
 	[/^map$/, "地図で探す", () => eventPage("all")],
 	[/^gov$/, "行政", () => topicMenuPage("gov")],
 	[/^child$/, "子育て", () => topicMenuPage("child")],

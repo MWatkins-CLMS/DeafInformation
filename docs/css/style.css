@@ -236,12 +236,38 @@ a.result:hover, .result a:hover { border-color: var(--brand-blue); }
 }
 .btn.join:hover { transform: translateY(-2px); filter: none; }
 .btn.join:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Top page: narrow banner — explanation | three joined buttons | 誰かに相談する */
+.strip-hero {
+	display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 28px;
+	width: calc(100% - 40px); max-width: 1360px; margin: 28px auto 0; padding: 18px 28px; border-radius: 16px; color: #fff;
+	background: linear-gradient(90deg, #457EB5 0%, #1776CF 50%, #0197CE 100%); box-shadow: 0 4px 16px rgba(0,0,0,.15);
+}
+[data-theme="dark"] .strip-hero { background: linear-gradient(90deg, #1E3A57 0%, #13508E 55%, #0B6C8F 100%); }
+.strip-text p { margin: 0; }
+.strip-title { font-size: var(--fs-medium); font-weight: bold; margin-bottom: 2px !important; }
+.split-buttons { display: inline-flex; border-radius: 999px; overflow: hidden; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.split-buttons a {
+	display: inline-flex; align-items: center; gap: 6px; padding: 11px 18px; color: #1776CF; font-weight: bold;
+	text-decoration: none; white-space: nowrap;
+}
+.split-buttons a + a { border-left: 1px solid #C9D9EA; }
+.split-buttons a:hover { background: #E8F2FC; }
+.split-buttons a:focus-visible { outline: 3px solid #1776CF; outline-offset: -3px; }
+.split-buttons .icon, .strip-talk .icon { width: 20px; height: 20px; flex: 0 0 auto; }
+.strip-talk { margin-top: 0; gap: 6px; white-space: nowrap; }
+@media (max-width: 1099px) {
+	.strip-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 14px; max-width: 600px; } /* same width as the stacked banners above */
+}
 @media (max-width: 999px) {
 	.home-split { grid-template-columns: 1fr; max-width: 640px; gap: 20px; }
 }
 @media (max-width: 599px) {
 	.tiles { --tile-w: 150px; --gap: 12px; }
 	.tiles.quad { --tile-w: 150px; }
+	.strip-hero { width: calc(100% - 28px); margin-top: 20px; padding: 18px 16px; }
+	.split-buttons { flex-direction: column; border-radius: 14px; width: 100%; }
+	.split-buttons a { justify-content: center; }
+	.split-buttons a + a { border-left: 0; border-top: 1px solid #C9D9EA; }
 	.home-split { padding: 0 14px; }
 	.side-hero { padding: 22px 16px; }
 	.tiles .btn.category { min-height: 120px; gap: 8px; padding: 12px 8px; }
