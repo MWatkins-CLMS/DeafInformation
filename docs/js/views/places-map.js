@@ -125,11 +125,32 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			chips.push(row);
 			return [h("h4", {}, title), row.el];
 		};
+		/** The minimum rating as a slider: すべて, ★1以上 … ★5, with marks under the stops (tapping one picks it). */
+		const starSlider = (title) => {
+			const id = `${key}-stars`;
+			const name = h("strong", {});
+			const input = h("input", { type: "range", id, min: 0, max: 5, step: 1, value: f.stars, oninput: () => setStars(Number(input.value)) });
+			const marks = [0, 1, 2, 3, 4, 5].map((i) => h("button", {
+				type: "button", class: "stop", tabindex: -1, "aria-hidden": "true", style: `left:${i * 20}%`, onclick: () => setStars(i),
+			}, i ? `★${i}` : "すべて"));
+			function show() {
+				const v = f.stars;
+				input.value = v;
+				name.textContent = v === 0 ? "すべて" : v === 5 ? "★5" : `★${v}以上`;
+				input.setAttribute("aria-valuetext", name.textContent);
+				marks.forEach((m, i) => m.classList.toggle("on", i === v));
+			}
+			function setStars(v) { f.stars = v; show(); refreshRow(); apply(); }
+			chips.push({ refresh: show }); // so この条件をクリア resets it too
+			show();
+			return [h("h4", {}, h("label", { for: id }, `${title}：`, name)),
+				h("div", { class: "level-box star-slider" }, input, h("div", { class: "size-stops" }, marks))];
+		};
 		const panel = h("div", { class: "kind-panel", id: panelId },
 			k.rated ? [
 				group("都道府県（複数選択できます）", [...new Set(places.filter((p) => p.kind === key).map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v })),
 					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v))),
-				group(k.ratingLabel || "評価", STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
+				key === "clinic" ? starSlider("評価") : group(k.ratingLabel || "評価", STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
 				group("あなたの評価", MINE_OPTIONS, (v) => v === f.mine, (v) => { f.mine = v; }),
 				group("並び順", SORT_OPTIONS, (v) => v === f.sort, (v) => { f.sort = v; }),
 			].flat() : [

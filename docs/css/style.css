@@ -558,3 +558,6 @@ rt { font-size: var(--rt-size, .5em); } /* set by the 大きさ slider (js/furig
 .size-stops { position: relative; height: 30px; margin: 0 9px; } /* inset by half the slider thumb, so each name sits under its stop */
 .size-stops .stop { position: absolute; bottom: 0; line-height: 1; transform: translateX(-50%); white-space: nowrap; background: none; border: 0; padding: 2px 0; color: var(--text-muted); cursor: pointer; font-family: inherit; }
 .size-stops .stop.on { color: var(--accent-text); font-weight: bold; }
+/* 地図 > 医療: the 評価 (minimum rating) slider */
+.star-slider { max-width: 420px; margin: 2px 0 6px; }
+.kind-panel h4 label { font-weight: bold; }
