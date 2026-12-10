@@ -603,3 +603,31 @@ rt { font-size: var(--rt-size, .5em); } /* set by the 大きさ slider (js/furig
 .kind-switch[aria-pressed="false"] .kind-dot { background: transparent; }
 .kind-switch[aria-pressed="false"] { color: var(--text-muted); }
 .kind-switch:hover .kind-dot { transform: scale(1.1); }
+
+/* ---------- ライフイベントから探す (views/life.js) ---------- */
+.life-band { max-width: 900px; margin: 18px auto 0; padding: 0 16px; text-align: center; }
+.life-band h2 { font-size: var(--fs-medium); margin: 0 0 8px; }
+.life-band .chip-links { justify-content: center; }
+.life-band .chip-link.more { background: var(--chip-on-bg); color: var(--chip-on-text); }
+.life-page { max-width: 900px; margin: 0 auto; }
+.life-steps { list-style: none; counter-reset: step; padding: 0; margin: 8px 0; }
+.life-step { counter-increment: step; position: relative; padding-left: 62px; margin: 10px 0; }
+.life-step::before {
+	content: counter(step); position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%;
+	display: grid; place-items: center; background: var(--primary); color: #fff; font-weight: bold; font-size: 18px;
+}
+[data-theme="dark"] .life-step::before { background: var(--secondary); color: #0D1828; }
+.life-step h3 { margin-top: 2px; }
+.life-step p { margin: 4px 0 8px; }
+.life-pref { margin: 14px 0; }
+.life-others h3 { font-size: var(--fs-body); margin: 18px 0 6px; }
+
+/* ---------- Footer and policy pages (views/policies.js) ---------- */
+.site-footer { margin-top: 40px; padding: 18px 16px 70px; border-top: 1px solid var(--surface-border); background: var(--subtle-bg); text-align: center; font-size: var(--fs-small); }
+.site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.site-footer a { color: var(--text-2); }
+.site-footer a:hover { color: var(--accent-text); }
+.site-footer p { margin: 10px 0 0; color: var(--text-muted); }
+.policy-page { max-width: 860px; margin: 0 auto; }
+.policy-section h3 { font-size: var(--fs-medium); margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--accent-line); }
+.policy-section li { margin: 4px 0; }

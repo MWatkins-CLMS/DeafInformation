@@ -9,6 +9,8 @@ import { createEventPage } from "./views/create-event.js";
 import { placesMapPage } from "./views/places-map.js";
 import { prefecturePage, prefectureWelfarePage, welfareMapPage } from "./views/pref-map.js";
 import { medicalPage, medicalGroupPage, medicalShowPage } from "./views/medical.js";
+import { lifePage, lifeEventPage } from "./views/life.js";
+import { policyPage } from "./views/policies.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
@@ -53,6 +55,9 @@ const ROUTES = [
 	[/^gov\/pref\/([a-z]+)\/welfare$/, null, (m) => prefectureWelfarePage(m[1])],
 	[/^welfare$/, "福祉", () => welfareMapPage()],
 	[/^medical$/, "医療", () => medicalPage()],
+	[/^life$/, "ライフイベントから探す", () => lifePage()],
+	[/^life\/(\w+)$/, null, (m) => lifeEventPage(m[1])],
+	[/^policy\/(\w+)$/, null, (m) => policyPage(m[1])],
 	[/^medical\/show$/, "伝えたいこと", () => medicalShowPage()],
 	[/^medical\/(\w+)$/, null, (m) => medicalGroupPage(m[1])],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],

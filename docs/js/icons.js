@@ -120,6 +120,12 @@ const ICONS = {
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],
 		["path", { d: "m20 20-4.8-4.8" }],
 	],
+	// 引っ越した: a house
+	home: [
+		["path", { d: "M3 11 12 4l9 7" }],
+		["path", { d: "M5 10v10h14V10" }],
+		["path", { d: "M10 20v-6h4v6" }],
+	],
 	// 地図: folded map with a pin
 	map: [
 		["path", { d: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" }],

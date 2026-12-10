@@ -6,6 +6,7 @@ import { heroBanner, categoryGrid, categoryButton, splitRow, stripBanner } from 
 import { currentUser } from "../api.js";
 import { listFilter, optionsFrom } from "./filters.js";
 import { prefectureMapCard } from "./pref-map.js";
+import { LIFE_EVENTS } from "./life.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -52,6 +53,12 @@ export function homePage() {
 			["仕事・キャリア", "#/career", "work"],
 			["イベント・体験", "#/events", "event"], ["学び", "#/learn", "book"], ["ニュース", "#/news", "news"],
 		], ["何を知りたいですか？", "近いカテゴリーを1つ選んでください"]),
+		// ライフイベントから探す: start from what is happening (a baby, a move, a hospital visit…)
+		h("section", { class: "life-band", "aria-labelledby": "life-band-title" },
+			h("h2", { id: "life-band-title" }, "できごとから探す"),
+			h("div", { class: "chip-links" },
+				LIFE_EVENTS.map((e) => h("a", { class: "chip-link", href: `#/life/${e.key}` }, e.title)),
+				h("a", { class: "chip-link more", href: "#/life" }, "すべて見る →"))),
 		splitRow({
 			left: { id: "undecided-title", iconName: "compass", title: "決められない場合", text: "近いものを1つ選んでください" },
 			tiles: [["知りたい", "#/learn"], ["探している", "#/map"], ["やってみたい", "#/events?category=experience"], ["困っている", "#/trouble"]],
