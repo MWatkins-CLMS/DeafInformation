@@ -50,10 +50,10 @@ function matcher(query) {
 }
 
 const PAGES = [
-	["仕事", "#/career", "仕事 キャリア 就職 会社 企業 イベント"], ["行政", "#/gov", "行政 役所 手続き 福祉"],
-	["子育て", "#/child", "子育て 子ども 家族"], ["学校", "#/school", "学校 先生 教育 評価"],
-	["イベント", "#/events", "イベント 交流会 体験 手話"], ["地図で探す", "#/map", "地図 マップ 場所 探す"],
-	["医療", "#/medicine", "医療 病院 クリニック 歯科 医者 評価"], ["ニュース", "#/news", "ニュース お知らせ 公式"],
+	["仕事", "#/map?type=career", "仕事 キャリア 就職 会社 企業 イベント"], ["行政", "#/gov", "行政 役所 手続き 福祉"],
+	["子育て", "#/child", "子育て 子ども 家族"], ["学校", "#/map?type=school", "学校 先生 教育 評価"],
+	["イベント", "#/map?type=event", "イベント 交流会 体験 手話"], ["地図で探す", "#/map", "地図 マップ 場所 探す"],
+	["医療", "#/map?type=clinic", "医療 病院 クリニック 歯科 医者 評価"], ["ニュース", "#/news", "ニュース お知らせ 公式"],
 	["困っている", "#/trouble", "困っている 相談 質問 差別 バリア"], ["学び", "#/learn", "学び 知りたい 学ぶ"],
 	["ライフイベントから探す", "#/life", "ライフイベント できごと 出産 子ども 生まれた 病院 仕事 引っ越し 転入 役所 手続き 入学 学校 災害 防災"],
 	["アクセシビリティ方針", "#/policy/accessibility", "アクセシビリティ ふりがな 読みやすさ"], ["プライバシーポリシー", "#/policy/privacy", "プライバシー 個人情報"],
@@ -104,10 +104,10 @@ export function searchPage(query) {
 	// Events and work events
 	const catLabel = Object.fromEntries([...DATA.eventCategories, ...DATA.careerCategories].map((c) => [c.key, c.label]));
 	const events = [
-		...DATA.events.map((e) => ({ ...e, page: "events", kind: "イベント" })),
+		...DATA.events.map((e) => ({ ...e, page: "event", kind: "イベント" })),
 		...DATA.careerEvents.map((e) => ({ ...e, page: "career", kind: "仕事" })),
 	].filter((e) => match(e.title, e.organizer, e.venue, e.prefecture, e.address, e.kind, e.hasInterpreter ? "手話通訳" : "", ...e.categories.map((c) => catLabel[c])));
-	section("イベント・仕事", events, (e) => h("a", { class: "result", href: `#/${e.page}?select=${encodeURIComponent(e.id)}` },
+	section("イベント・仕事", events, (e) => h("a", { class: "result", href: `#/map?type=${e.page}&select=${encodeURIComponent(e.id)}` },
 		h("strong", {}, e.title),
 		h("span", { class: "small" }, `${jpDateTime(e.startsAt)}　${e.venue ? e.venue + "（" + e.prefecture + "）" : e.prefecture}`),
 		h("span", { class: "muted small" }, `${e.kind}　${e.organizer}`)));

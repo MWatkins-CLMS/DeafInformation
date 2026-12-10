@@ -10,7 +10,6 @@
 //
 // Addresses: #/map?type=clinic|school|event|career shows only that kind (its row open);
 // &category=<event category> preselects one; &select=<id> opens one place.
-// The old pages (#/medicine, #/school, #/events, #/career) redirect here (see app.js).
 
 import { h, mount, statusBanner, starButtons, averageText, jpDateTime, chipRow } from "../ui.js";
 import { DATA } from "../data.js";
@@ -241,7 +240,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	});
 	const where = (p) => (p.approx ? h("span", { class: "small muted" }, "（地図はおおよその場所）") : null);
 
-	/** 医療 / 学校 card (as on the old 医療 and 学校 pages). */
+	/** 医療 / 学校 card. */
 	function ratedCard(p) {
 		const c = p.item, s = summaries[p.id], k = KINDS[p.kind];
 		const lines = p.kind === "clinic"

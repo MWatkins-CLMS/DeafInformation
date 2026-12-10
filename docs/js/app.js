@@ -31,19 +31,8 @@ const NAV = [
 // ManoLink (#/about) is the round button in the lower right corner (index.html), not a tab.
 
 // ---- Routes: [pattern, title, render(params, query)] ----
-/** #/medicine, #/school, #/events, #/career → #/map with that kind (keeping ?category= and ?select=). */
-function redirectToMap(page, q) {
-	const type = { medicine: "clinic", school: "school", events: "event", career: "career" }[page];
-	const params = new URLSearchParams({ type });
-	for (const k of ["category", "select"]) if (q.get(k)) params.set(k, q.get(k));
-	location.replace(`#/map?${params}`); // replaces the old address in the history, so 戻る skips it
-	return h("p", { class: "empty" }, "地図へ移動しています…");
-}
-
 const ROUTES = [
 	[/^$/, "何をしたいですか？", () => homePage()],
-	// The old 医療 / 学校 / イベント / 仕事 pages are now part of 地図: their addresses lead there.
-	[/^(medicine|school|events|career)$/, null, (m, q) => redirectToMap(m[1], q)],
 	[/^search$/, null, (_, q) => searchPage(q.get("q"))],
 	[/^events\/new$/, "イベントを作る", () => createEventPage()],
 	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
@@ -152,6 +141,7 @@ async function render() {
 
 	if (!route) {
 		titleEl.textContent = "ページが見つかりません";
+		document.title = "ページが見つかりません | マノリンク";
 		mount(view, h("p", { class: "empty" }, "このページは見つかりませんでした。", h("br"), h("a", { href: "#/" }, "トップページへ戻す")));
 		return;
 	}
