@@ -111,7 +111,6 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			type: "checkbox", id: `kind-${key}`,
 			onchange: () => { f.on = check.checked; f.open = f.on; refreshRow(); apply(); },
 		});
-		const count = h("span", { class: "kind-count" });
 		const summary = h("span", { class: "kind-summary" });
 		const toggle = h("button", {
 			class: "kind-toggle", type: "button", "aria-controls": panelId, "aria-label": `${k.label}の絞り込みを開く`,
@@ -163,7 +162,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		const el = h("div", { class: "kind-row" },
 			h("div", { class: "kind-head" },
 				check,
-				h("label", { for: `kind-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), k.label, count),
+				h("label", { for: `kind-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), k.label),
 				toggle,
 				summary));
 		el.panel = panel;
@@ -178,7 +177,6 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			summary.textContent = subSummary(key);
 		}
 		el.refresh = refreshRow;
-		el.setCount = (shown, total) => { count.textContent = `${shown} / ${total}件`; };
 		refreshRow();
 		return el;
 	}
@@ -215,7 +213,6 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		for (const [key, k] of Object.entries(KINDS)) {
 			const all = places.filter((p) => p.kind === key);
 			let matches = all.filter((p) => passesSub(p) && inView(p));
-			rowEls[key].setCount(sub[key].on ? matches.length : 0, all.length);
 			if (!sub[key].on) continue;
 			total += all.length;
 			shown += matches.length;
