@@ -262,7 +262,7 @@ initFurigana();
 function buildAccountButtons() {
 	const me = currentUser();
 	mount(document.getElementById("account-buttons"), me
-		? [h("a", { class: "btn outline user", href: "#/account", "aria-label": `アカウント：${me.nickname}` }, "👤 ", h("span", { class: "name" }, me.nickname)),
+		? [h("a", { class: "btn outline user", href: "#/account", "aria-label": `アカウント：${me.nickname}` }, "👤 ", h("span", { class: "name", "data-no-furigana": "" }, me.nickname)),
 			h("button", { class: "btn primary", type: "button", onclick: async () => { await auth.logout(); location.hash = "#/"; } }, "ログアウト")]
 		: [h("a", { class: "btn outline", href: "#/login" }, "ログイン"), h("a", { class: "btn primary", href: "#/signup" }, "新規登録")]);
 }

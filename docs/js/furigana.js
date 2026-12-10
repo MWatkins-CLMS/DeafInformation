@@ -1,10 +1,15 @@
 // ふりがな: readings over the kanji on the page — tabs, buttons, lists, and text from the server
 // (questions, news, events). Turned on and off, and sized, from the 表示設定 panel in the header.
 //
-// Readings come from kuromoji (vendor/kuromoji, a Japanese dictionary that runs in the browser). Its
-// dictionary is large (about 17 MB), so it is downloaded only once someone turns ふりがな on; the browser
-// keeps it after that. Every text with kanji is wrapped in <span class="fg">, holding <ruby> elements;
-// turning ふりがな off puts the original text back. A MutationObserver annotates whatever the pages add later.
+// Two sources of readings:
+//  1. The word list (js/readings.js, about 20 KB), built from all of the site's own text when the site is
+//     published (docs/tools/build-readings.mjs). It covers everything the site itself says, so turning
+//     ふりがな on is instant and light.
+//  2. kuromoji (vendor/kuromoji), a full Japanese dictionary that runs in the browser (about 17 MB). It is
+//     downloaded only when a page shows kanji the word list doesn't cover — text from the server — and those
+//     texts are then redone with it. The browser keeps it after the first time.
+// Every text with kanji is wrapped in <span class="fg">, holding <ruby> elements; turning ふりがな off puts the
+// original text back. A MutationObserver annotates whatever the pages add later.
 
 import { KANJI_GRADE } from "./kanji-grades.js";
 
@@ -12,7 +17,8 @@ const KANJI = /[㐀-䶿一-鿿豈-﫿々〆ヶ]/;
 /** Where no readings go: form fields (they can't hold ruby), the map, icons, and anything marked data-no-furigana. */
 const SKIP = "script, style, textarea, input, select, option, ruby, svg, code, .fg, .leaflet-container, [data-no-furigana]";
 const original = new WeakMap(); // span.fg -> its original text
-const cache = new Map(); // text -> [[base, reading or null], ...]
+const listCache = new Map(); // text -> { pieces, missing }
+const fullCache = new Map(); // text -> pieces (kuromoji)
 
 /** The four reading sizes (the 大きさ slider's stops), as a share of the text size. */
 export const SIZES = [
@@ -23,6 +29,7 @@ export const SIZES = [
 ];
 const sizeIndex = (key) => SIZES.findIndex((s) => s.key === key);
 
+let words = null; // the word list: { byFirst, counters } (see loadWordList)
 let tokenizer = null;
 let loading = null;
 let observer = null;
@@ -73,11 +80,15 @@ export function setFuriganaSize(index) {
 	document.documentElement.style.setProperty("--rt-size", `${SIZES[index].pct / 100}em`);
 }
 
-/** Turns ふりがな on or off. Resolves when done; rejects if the dictionary could not be loaded. */
+/** Turns ふりがな on or off. Resolves when done; rejects if no readings could be loaded at all. */
 export async function setFurigana(on) {
 	localStorage.setItem("furigana", on ? "on" : "off");
 	if (!on) { stop(); return; }
-	await loadTokenizer();
+	try {
+		await loadWordList();
+	} catch {
+		await loadTokenizer(); // the word list didn't load: use the full dictionary for everything
+	}
 	if (furiganaPrefs.on) start(); // still wanted after the wait
 }
 
@@ -87,7 +98,72 @@ export function initFurigana() {
 	if (furiganaPrefs.on) setFurigana(true).catch(() => {});
 }
 
-// ---- dictionary ----
+// ---- the word list (js/readings.js) ----
+
+async function loadWordList() {
+	if (words) return;
+	const { READINGS } = await import("./readings.js");
+	const byFirst = new Map(), counters = new Map();
+	for (const line of READINGS.split("\n")) {
+		const [surface, reading] = line.split("\t");
+		const counter = surface.startsWith("#"); // a kanji read as a counter after a number: #月 → がつ
+		const word = (counter ? surface.slice(1) : surface).replace(/\|/g, "");
+		const map = counter ? counters : byFirst;
+		const list = map.get(word[0]) ?? [];
+		// [word, reading, the words inside a compound as [surface, reading] pairs (each gets its own reading)]
+		const parts = surface.includes("|") ? surface.replace(/^#/, "").split("|").map((s, i) => [s, reading.split("|")[i]]) : null;
+		list.push([word, reading, parts]);
+		map.set(word[0], list);
+	}
+	for (const map of [byFirst, counters]) for (const list of map.values()) list.sort((a, b) => b[0].length - a[0].length);
+	words = { byFirst, counters };
+}
+
+/**
+ * Readings from the word list: { pieces, missing } (missing: some kanji weren't found).
+ * Splits the text into listed words so that as few kanji as possible are left over (各地域 → 各 + 地域, not
+ * 各地 + 域), then into as few words as possible, kana between words not counting (その場所 → そ, の, 場所,
+ * not その場 + 所), then with as little left outside words as possible (行ったり as one listed word).
+ */
+function listReadings(text) {
+	if (listCache.has(text)) return listCache.get(text);
+	const n = text.length;
+	// best[i]: the best way to read text from i to the end — { missing, count, plain, word }
+	const best = new Array(n + 1);
+	best[n] = { missing: 0, count: 0, plain: 0 };
+	const better = (a, b) => a.missing !== b.missing ? a.missing < b.missing : a.count !== b.count ? a.count < b.count : a.plain < b.plain;
+	for (let i = n - 1; i >= 0; i--) {
+		const afterNumber = i > 0 && /[0-9０-９]/.test(text[i - 1]);
+		const ch = text[i], next = best[i + 1];
+		let choice = { missing: next.missing + (KANJI.test(ch) ? 1 : 0), count: next.count, plain: next.plain + 1, word: null };
+		const candidates = [...(afterNumber ? words.counters.get(ch) ?? [] : []), ...(words.byFirst.get(ch) ?? [])];
+		for (const entry of candidates) {
+			if (!text.startsWith(entry[0], i)) continue;
+			const rest = best[i + entry[0].length];
+			const option = { missing: rest.missing, count: rest.count + 1, plain: rest.plain, word: entry };
+			if (better(option, choice)) choice = option;
+		}
+		best[i] = choice;
+	}
+	const pieces = [];
+	let plain = "";
+	for (let i = 0; i < n;) {
+		const word = best[i].word;
+		if (!word) { plain += text[i++]; continue; }
+		if (plain) { pieces.push([plain, null]); plain = ""; }
+		const [w, reading, parts] = word;
+		if (parts) for (const [s, r] of parts) pieces.push(...alignWord(s, r));
+		else pieces.push(...(reading ? alignWord(w, reading) : [[w, null]]));
+		i += w.length;
+	}
+	if (plain) pieces.push([plain, null]);
+	const result = { pieces, missing: best[0].missing > 0 };
+	if (listCache.size > 5000) listCache.clear();
+	listCache.set(text, result);
+	return result;
+}
+
+// ---- the full dictionary (kuromoji), only for text the word list doesn't cover ----
 
 function loadTokenizer() {
 	if (tokenizer) return Promise.resolve(tokenizer);
@@ -102,6 +178,38 @@ function loadTokenizer() {
 		document.head.append(script);
 	}).catch((e) => { loading = null; throw e; });
 	return loading;
+}
+
+/** [[base, reading or null], ...] for a text, from kuromoji. */
+function fullReadings(text) {
+	if (fullCache.has(text)) return fullCache.get(text);
+	const pieces = [];
+	for (const t of tokenizer.tokenize(text)) {
+		const s = t.surface_form;
+		const known = t.reading && t.reading !== "*";
+		if (!KANJI.test(s) || !known) pieces.push([s, null]);
+		else pieces.push(...alignWord(s, toHiragana(t.reading)));
+	}
+	if (fullCache.size > 5000) fullCache.clear();
+	fullCache.set(text, pieces);
+	return pieces;
+}
+
+/** Some text on the page needs the full dictionary: load it, then redo those texts. */
+let upgrading = false;
+function needFullDictionary(text) {
+	if (localStorage.getItem("furigana-debug")) console.info("ふりがな: full dictionary needed for", JSON.stringify(text));
+	if (upgrading) return;
+	upgrading = true;
+	loadTokenizer().then(() => {
+		if (!observer) return;
+		for (const span of document.querySelectorAll("span.fg[data-partial]")) {
+			const text = document.createTextNode(original.get(span) ?? span.textContent);
+			span.replaceWith(text);
+			annotateTextNode(text);
+		}
+		observer.takeRecords(); // our own changes
+	}).catch(() => { /* offline: those texts keep the readings the word list had */ }).finally(() => { upgrading = false; });
 }
 
 const toHiragana = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -120,34 +228,27 @@ function alignWord(surface, reading) {
 	return parts.map((p) => (KANJI.test(p) ? [p, m[g++]] : [p, null]));
 }
 
-/** [[base, reading or null], ...] for a text, or null if nothing in it gets a reading. */
-function readingsOf(text) {
-	if (cache.has(text)) return cache.get(text);
-	let pieces = [];
-	for (const t of tokenizer.tokenize(text)) {
-		const s = t.surface_form;
-		const known = t.reading && t.reading !== "*";
-		if (!KANJI.test(s) || !known) { pieces.push([s, null]); continue; }
-		const reading = toHiragana(t.reading);
-		pieces.push(...alignWord(s, reading));
-	}
-	if (!pieces.some(([, r]) => r)) pieces = null;
-	if (cache.size > 5000) cache.clear();
-	cache.set(text, pieces);
-	return pieces;
-}
-
 // ---- the page ----
 
 function annotateTextNode(node) {
-	const all = readingsOf(node.data);
-	if (!all) return;
+	const text = node.data;
+	let all, partial = false;
+	if (!words) all = fullReadings(text); // only if the word list failed to load
+	else {
+		const r = listReadings(text);
+		if (r.missing && tokenizer) all = fullReadings(text);
+		else {
+			all = r.pieces;
+			if (r.missing) { partial = true; needFullDictionary(text); }
+		}
+	}
 	// Leave out the readings the reader doesn't need at their level
 	const level = furiganaPrefs.level;
 	const pieces = all.map(([base, reading]) => [base, reading && !readable(base, level) ? reading : null]);
-	if (!pieces.some(([, r]) => r)) return;
+	if (!pieces.some(([, r]) => r) && !partial) return;
 	const span = document.createElement("span");
 	span.className = "fg";
+	if (partial) span.dataset.partial = ""; // redone when the full dictionary is ready
 	for (const [base, reading] of pieces) {
 		if (!reading) { span.append(base); continue; }
 		const ruby = document.createElement("ruby");
@@ -157,7 +258,7 @@ function annotateTextNode(node) {
 		ruby.append(base, rt);
 		span.append(ruby);
 	}
-	original.set(span, node.data);
+	original.set(span, text);
 	node.replaceWith(span);
 }
 

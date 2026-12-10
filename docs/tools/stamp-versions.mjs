@@ -3,6 +3,8 @@
 // old copies for up to 10 minutes, and visitors keep seeing the previous version after an update.
 //
 // Run before committing website changes:   node docs/tools/stamp-versions.mjs
+// It first rebuilds the ふりがな word list (js/readings.js, see build-readings.mjs) from the site's text, so new
+// text gets readings; that step needs `npm install` in docs/tools once, and is skipped (with a note) without it.
 // (docs/tools/export-data.mjs runs it too.) Running it again with no changes leaves index.html as it is.
 //
 // The JavaScript modules import each other ("./ui.js"); an import map in index.html points each of those
@@ -14,6 +16,13 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+try {
+	const { buildReadings } = await import("./build-readings.mjs");
+	await buildReadings();
+} catch (e) {
+	console.warn(`js/readings.js: not rebuilt (${e.code === "MODULE_NOT_FOUND" ? "run npm install in docs/tools" : e.message})`);
+}
 const tag = (file) => createHash("sha256").update(readFileSync(join(docs, file))).digest("hex").slice(0, 10);
 const url = (file) => `${file}?v=${tag(file)}`;
 

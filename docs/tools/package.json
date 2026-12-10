@@ -1,0 +1,8 @@
+{
+	"private": true,
+	"description": "Tools for the website in docs/. Run `npm install` here once so stamp-versions.mjs can rebuild the furigana word list (js/readings.js).",
+	"type": "module",
+	"dependencies": {
+		"kuromoji": "0.1.2"
+	}
+}
