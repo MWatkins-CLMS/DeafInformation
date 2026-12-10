@@ -390,3 +390,24 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .news-card .body.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .news-card .from { text-align: right; color: var(--text-muted); font-size: 14px; }
 .link-button { background: none; border: 0; color: var(--accent-text); font-weight: bold; cursor: pointer; padding: 0; font-size: 15px; }
+
+/* ---------- 表示設定 and ふりがな (js/furigana.js) ---------- */
+.settings-group { position: relative; }
+.theme-toggle .icon { width: 18px; height: 18px; vertical-align: -4px; }
+.settings-panel {
+	position: absolute; right: 0; top: calc(100% + 8px); z-index: 1200; width: min(320px, calc(100vw - 24px));
+	background: var(--surface-bg); color: var(--text); border: 1px solid var(--surface-border); border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 10px 16px 12px;
+}
+.settings-panel h2 { font-size: var(--fs-body); margin: 8px 0 2px; }
+.settings-panel p { margin: 2px 0 4px; }
+.settings-sample { font-size: 20px; margin-top: 10px !important; padding: 6px 10px; background: var(--subtle-bg); border-radius: 6px; }
+.settings-status:empty { display: none; }
+@media (max-width: 599px) { .settings-group { position: static; } .settings-panel { right: 12px; top: 100%; } }
+
+/* Readings: size from the setting (小 / 中 / 大 / 特大) */
+rt { font-size: .5em; font-weight: normal; line-height: 1.1; user-select: none; }
+[data-furigana-size="s"] rt { font-size: .4em; }
+[data-furigana-size="m"] rt { font-size: .5em; }
+[data-furigana-size="l"] rt { font-size: .62em; }
+[data-furigana-size="xl"] rt { font-size: .75em; }

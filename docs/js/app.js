@@ -13,6 +13,8 @@ import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
 import { loginPage, signupPage, accountPage } from "./views/account.js";
 import { auth, currentUser } from "./api.js";
+import { furiganaPrefs, setFurigana, setFuriganaSize, initFurigana, SIZES } from "./furigana.js";
+import { chipRow } from "./ui.js";
 
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
 const NAV = [
@@ -167,6 +169,39 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
 	document.documentElement.dataset.theme = e.matches ? "dark" : "light";
 	refreshThemeButton();
 });
+
+// ---- 表示設定 (top right): ふりがな on/off and its size. Remembered in this browser. ----
+const settingsButton = document.getElementById("settings-toggle");
+const settingsPanel = document.getElementById("settings-panel");
+mount(settingsButton, icon("settings"), h("span", { class: "label" }, "表示設定"));
+function setSettingsOpen(open) {
+	settingsPanel.hidden = !open;
+	settingsButton.setAttribute("aria-expanded", String(open));
+}
+settingsButton.addEventListener("click", () => setSettingsOpen(settingsPanel.hidden));
+document.addEventListener("click", (e) => { if (!e.target.closest(".settings-group")) setSettingsOpen(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !settingsPanel.hidden) { setSettingsOpen(false); settingsButton.focus(); } });
+{
+	const status = h("p", { class: "small settings-status", "aria-live": "polite" });
+	const onOff = chipRow([{ key: true, label: "表示する" }, { key: false, label: "表示しない" }], (k) => k === furiganaPrefs.on, async (k) => {
+		if (k === furiganaPrefs.on) return;
+		status.textContent = k ? "ふりがなを準備しています…（はじめての時は少し時間がかかります）" : "";
+		const p = setFurigana(k);
+		onOff.refresh();
+		try { await p; status.textContent = ""; }
+		catch { status.textContent = "ふりがなの準備ができませんでした。インターネット接続を確認して、もう一度お試しください。"; await setFurigana(false); onOff.refresh(); }
+	}, "ふりがな");
+	const size = chipRow(SIZES, (k) => k === furiganaPrefs.size, (k) => { setFuriganaSize(k); size.refresh(); }, "ふりがなの大きさ");
+	mount(settingsPanel,
+		h("h2", {}, "ふりがな"),
+		h("p", { class: "small" }, "漢字の上に読みがなを表示します。"),
+		onOff.el,
+		h("h2", {}, "ふりがなの大きさ"),
+		size.el,
+		h("p", { class: "settings-sample" }, "例：", "手話通訳を申し込む"),
+		status);
+}
+initFurigana();
 
 // ---- Account buttons (top right): ログイン / 新規登録, or your nickname and ログアウト when signed in ----
 function buildAccountButtons() {

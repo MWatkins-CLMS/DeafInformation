@@ -13,15 +13,16 @@
 	<meta name="description" content="ろう者・難聴者のための情報サイト。行政、子育て、仕事、イベント、医療の情報と、困りごとの相談。">
 	<link rel="icon" type="image/png" href="img/logo.png">
 	<link rel="stylesheet" href="lib/leaflet/leaflet.css">
-	<link rel="stylesheet" href="css/style.css?v=dede44a226">
+	<link rel="stylesheet" href="css/style.css?v=abf474dddb">
 	<!-- Version tags (?v=...) and the import map are written by docs/tools/stamp-versions.mjs: run it after changing any file in js/ or css/. -->
 	<script type="importmap">
 	{
 		"imports": {
 			"./js/api.js": "./js/api.js?v=e9b971483c",
-			"./js/app.js": "./js/app.js?v=e1a183924d",
+			"./js/app.js": "./js/app.js?v=741b8b7efb",
 			"./js/data.js": "./js/data.js?v=b0c1322d0f",
-			"./js/icons.js": "./js/icons.js?v=6dceda03dd",
+			"./js/furigana.js": "./js/furigana.js?v=13f5fcc4eb",
+			"./js/icons.js": "./js/icons.js?v=4e1732273a",
 			"./js/ui.js": "./js/ui.js?v=6fc0c14cc2",
 			"./js/views/account.js": "./js/views/account.js?v=09a9e2eb8a",
 			"./js/views/create-event.js": "./js/views/create-event.js?v=801f48e95c",
@@ -53,6 +54,10 @@
 				<img src="img/logo.png" alt="" width="40" height="40">
 				<span>マノリンク</span>
 			</a>
+			<div class="settings-group">
+				<button id="settings-toggle" class="theme-toggle" type="button" aria-expanded="false" aria-controls="settings-panel" aria-label="表示設定（ふりがな）"></button>
+				<div id="settings-panel" class="settings-panel" role="dialog" aria-label="表示設定" hidden></div>
+			</div>
 			<button id="theme-toggle" class="theme-toggle"></button>
 			<div id="account-buttons" class="account-buttons"></div>
 		</div>
@@ -68,6 +73,6 @@
 	</a>
 
 	<script src="lib/leaflet/leaflet.js"></script>
-	<script type="module" src="js/app.js?v=e1a183924d"></script>
+	<script type="module" src="js/app.js?v=741b8b7efb"></script>
 </body>
 </html>
