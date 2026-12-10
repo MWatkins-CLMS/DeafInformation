@@ -405,17 +405,14 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .settings-status:empty { display: none; }
 @media (max-width: 599px) { .settings-group { position: static; } .settings-panel { right: 12px; top: 100%; } }
 
-/* Readings: size from the setting (小 / 中 / 大 / 特大) */
+/* Readings: size from the 大きさ slider (--rt-size, 35%–80% of the text) */
 /* Each <ruby> is a small inline table with the reading as its top caption, so the line (and any box) holding it
    grows by the reading's height. The browser's own ruby draws the reading above the line without making room,
    which made readings overlap whatever was above them. A table's baseline is its first row (the kanji), so the
    kanji stay in line with the text around them, and a reading wider than its kanji widens the table. */
 ruby { display: inline-table; text-align: center; vertical-align: baseline; line-height: inherit; text-indent: 0; }
 rt { display: table-caption; caption-side: top; font-size: .5em; font-weight: normal; line-height: 1.15; text-align: center; white-space: nowrap; user-select: none; padding-bottom: 1px; }
-[data-furigana-size="s"] rt { font-size: .4em; }
-[data-furigana-size="m"] rt { font-size: .5em; }
-[data-furigana-size="l"] rt { font-size: .62em; }
-[data-furigana-size="xl"] rt { font-size: .75em; }
+rt { font-size: var(--rt-size, .5em); } /* set by the 大きさ slider (js/furigana.js) */
 
 /* ---------- 地図で探す (views/places-map.js) ---------- */
 .map.tall { height: 420px; }

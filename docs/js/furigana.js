@@ -14,7 +14,11 @@ const SKIP = "script, style, textarea, input, select, option, ruby, svg, code, .
 const original = new WeakMap(); // span.fg -> its original text
 const cache = new Map(); // text -> [[base, reading or null], ...]
 
-export const SIZES = [{ key: "s", label: "小さい" }, { key: "m", label: "ふつう" }, { key: "l", label: "大きい" }, { key: "xl", label: "とても大きい" }];
+/** Reading size, as a share of the text size: 35%–80% (50% is the usual size of furigana). */
+export const SIZE_RANGE = { min: 35, max: 80, step: 5, normal: 50 };
+/** A name for a size, shown beside the slider. */
+export const sizeName = (pct) => (pct < 45 ? "小さい" : pct <= 55 ? "ふつう" : pct <= 65 ? "大きい" : "とても大きい");
+const OLD_SIZES = { s: 40, m: 50, l: 60, xl: 75 }; // the four sizes of the earlier setting
 
 let tokenizer = null;
 let loading = null;
@@ -32,7 +36,11 @@ export const LEVELS = [
 
 export const furiganaPrefs = {
 	get on() { return localStorage.getItem("furigana") === "on"; },
-	get size() { return localStorage.getItem("furigana-size") || "m"; },
+	get size() {
+		const v = localStorage.getItem("furigana-size");
+		const pct = OLD_SIZES[v] ?? Number(v);
+		return pct >= SIZE_RANGE.min && pct <= SIZE_RANGE.max ? pct : SIZE_RANGE.normal;
+	},
 	get level() { return Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem("furigana-level")) || 0)); },
 };
 
@@ -54,9 +62,9 @@ function readable(text, level) {
 }
 
 /** Sets the reading size (applies straight away, also while ふりがな is off). */
-export function setFuriganaSize(size) {
-	localStorage.setItem("furigana-size", size);
-	document.documentElement.dataset.furiganaSize = size;
+export function setFuriganaSize(pct) {
+	localStorage.setItem("furigana-size", String(pct));
+	document.documentElement.style.setProperty("--rt-size", `${pct / 100}em`);
 }
 
 /** Turns ふりがな on or off. Resolves when done; rejects if the dictionary could not be loaded. */
@@ -69,7 +77,7 @@ export async function setFurigana(on) {
 
 /** On page load: applies the saved settings. */
 export function initFurigana() {
-	document.documentElement.dataset.furiganaSize = furiganaPrefs.size;
+	document.documentElement.style.setProperty("--rt-size", `${furiganaPrefs.size / 100}em`);
 	if (furiganaPrefs.on) setFurigana(true).catch(() => {});
 }
 
