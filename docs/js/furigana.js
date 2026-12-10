@@ -1,10 +1,12 @@
-// ふりがな: readings over every kanji on the page — tabs, buttons, lists, and text from the server
+// ふりがな: readings over the kanji on the page — tabs, buttons, lists, and text from the server
 // (questions, news, events). Turned on and off, and sized, from the 表示設定 panel in the header.
 //
 // Readings come from kuromoji (vendor/kuromoji, a Japanese dictionary that runs in the browser). Its
 // dictionary is large (about 17 MB), so it is downloaded only once someone turns ふりがな on; the browser
 // keeps it after that. Every text with kanji is wrapped in <span class="fg">, holding <ruby> elements;
 // turning ふりがな off puts the original text back. A MutationObserver annotates whatever the pages add later.
+
+import { KANJI_GRADE } from "./kanji-grades.js";
 
 const KANJI = /[㐀-䶿一-鿿豈-﫿々〆ヶ]/;
 /** Where no readings go: form fields (they can't hold ruby), the map, icons, and anything marked data-no-furigana. */
@@ -18,10 +20,38 @@ let tokenizer = null;
 let loading = null;
 let observer = null;
 
+/**
+ * Reading levels (読める漢字のレベル): 0 = every kanji gets furigana; 1-6 = kanji learned up to 小学1-6年 get none;
+ * 7 = all 常用漢字 get none (中学・高校以上), so only rarer kanji keep their furigana.
+ */
+export const LEVELS = [
+	{ label: "すべて", note: "すべての漢字にふりがなをつけます。" },
+	...[1, 2, 3, 4, 5, 6].map((g) => ({ label: `小学${g}年`, note: `小学${g}年までに習う漢字には、ふりがなをつけません。` })),
+	{ label: "中学・高校以上", note: "常用漢字には、ふりがなをつけません（むずかしい漢字だけにつけます）。" },
+];
+
 export const furiganaPrefs = {
 	get on() { return localStorage.getItem("furigana") === "on"; },
 	get size() { return localStorage.getItem("furigana-size") || "m"; },
+	get level() { return Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem("furigana-level")) || 0)); },
 };
+
+/** Sets the reading level; the page's furigana is redone straight away. */
+export function setFuriganaLevel(level) {
+	localStorage.setItem("furigana-level", String(level));
+	if (observer) { stop(); start(); }
+}
+
+/** True if someone at the chosen level can read every kanji in text (々 and the like count as read). */
+function readable(text, level) {
+	if (!level) return false;
+	for (const ch of text) {
+		if (!KANJI.test(ch) || "々〆ヶ".includes(ch)) continue;
+		const grade = KANJI_GRADE.get(ch);
+		if (!grade || grade > level) return false;
+	}
+	return true;
+}
 
 /** Sets the reading size (applies straight away, also while ふりがな is off). */
 export function setFuriganaSize(size) {
@@ -96,8 +126,12 @@ function readingsOf(text) {
 // ---- the page ----
 
 function annotateTextNode(node) {
-	const pieces = readingsOf(node.data);
-	if (!pieces) return;
+	const all = readingsOf(node.data);
+	if (!all) return;
+	// Leave out the readings the reader doesn't need at their level
+	const level = furiganaPrefs.level;
+	const pieces = all.map(([base, reading]) => [base, reading && !readable(base, level) ? reading : null]);
+	if (!pieces.some(([, r]) => r)) return;
 	const span = document.createElement("span");
 	span.className = "fg";
 	for (const [base, reading] of pieces) {

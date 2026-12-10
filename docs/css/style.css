@@ -551,3 +551,9 @@ rt { display: table-caption; caption-side: top; font-size: .5em; font-weight: no
 :root { --pic-bg: #EEF3F9; --pic-line: #1F3A5F; --pic-soft: #FFFFFF; --pic-accent: #29FE92; --pic-hot: #FF8A80; }
 [data-theme="dark"] { --pic-bg: #1F3A5F; --pic-line: #E6EEF6; --pic-soft: #2C5282; --pic-accent: #29FE92; --pic-hot: #E57373; }
 @media (max-width: 599px) { .med-word { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; } .med-pic-box { padding: 5px; border-radius: 10px; } }
+/* 読める漢字のレベル (furigana reading level) slider */
+.level-box label { display: block; margin-bottom: 2px; }
+.level-box input[type="range"] { width: 100%; accent-color: var(--primary); }
+[data-theme="dark"] .level-box input[type="range"] { accent-color: var(--secondary); }
+.level-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); }
+.level-note { color: var(--text-2); margin: 2px 0 0 !important; }

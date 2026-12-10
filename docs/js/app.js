@@ -14,7 +14,7 @@ import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
 import { loginPage, signupPage, accountPage } from "./views/account.js";
 import { auth, currentUser } from "./api.js";
-import { furiganaPrefs, setFurigana, setFuriganaSize, initFurigana, SIZES } from "./furigana.js";
+import { furiganaPrefs, setFurigana, setFuriganaSize, setFuriganaLevel, initFurigana, SIZES, LEVELS } from "./furigana.js";
 import { chipRow } from "./ui.js";
 
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
@@ -203,13 +203,36 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !setting
 		catch { status.textContent = "ふりがなの準備ができませんでした。インターネット接続を確認して、もう一度お試しください。"; await setFurigana(false); onOff.refresh(); }
 	}, "ふりがな");
 	const size = chipRow(SIZES, (k) => k === furiganaPrefs.size, (k) => { setFuriganaSize(k); size.refresh(); }, "ふりがなの大きさ");
+	// 読める漢字のレベル: a slider from すべて (every kanji) to 中学・高校以上 (only kanji outside the 常用漢字)
+	const levelName = h("strong", { class: "level-name" });
+	const levelNote = h("p", { class: "small level-note" });
+	const slider = h("input", {
+		type: "range", id: "furigana-level", min: 0, max: LEVELS.length - 1, step: 1, value: furiganaPrefs.level,
+		"aria-describedby": "furigana-level-note",
+		oninput: () => { showLevel(); setFuriganaLevel(Number(slider.value)); },
+	});
+	levelNote.id = "furigana-level-note";
+	function showLevel() {
+		const l = LEVELS[Number(slider.value)];
+		levelName.textContent = l.label;
+		levelNote.textContent = l.note;
+		slider.setAttribute("aria-valuetext", l.label);
+	}
+	showLevel();
+	const levelBox = h("div", { class: "level-box" },
+		h("label", { for: "furigana-level" }, "読める漢字のレベル：", levelName),
+		slider,
+		h("div", { class: "level-ends", "aria-hidden": "true" }, h("span", {}, "すべて"), h("span", {}, "小学校"), h("span", {}, "中学・高校")),
+		levelNote);
 	mount(settingsPanel,
 		h("h2", {}, "ふりがな"),
 		h("p", { class: "small" }, "漢字の上に読みがなを表示します。"),
 		onOff.el,
+		h("h2", {}, "ふりがなをつける漢字"),
+		levelBox,
 		h("h2", {}, "ふりがなの大きさ"),
 		size.el,
-		h("p", { class: "settings-sample" }, "例：", "手話通訳を申し込む"),
+		h("p", { class: "settings-sample" }, "例：", "手話通訳を申し込む。処方箋と錠剤。"),
 		status);
 }
 initFurigana();
