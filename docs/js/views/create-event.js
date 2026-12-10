@@ -4,6 +4,7 @@
 import { h, statusBanner } from "../ui.js";
 import { DATA } from "../data.js";
 import { userEvents, currentUser, ApiError } from "../api.js";
+import { loadLeaflet } from "../leaflet.js";
 
 const PREFECTURES = [
 	"北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
@@ -44,6 +45,7 @@ export function createEventPage() {
 	const findStatus = h("span", { class: "small", "aria-live": "polite" });
 	function setPoint(lat, lon, zoom) {
 		picked = { lat, lon };
+		if (!map) return; // the map library is still loading
 		if (marker) marker.setLatLng([lat, lon]);
 		else marker = L.circleMarker([lat, lon], { radius: 11, color: "#1F3A5F", weight: 3, fillColor: "#29FE92", fillOpacity: 1 }).addTo(map);
 		if (zoom) map.setView([lat, lon], zoom);
@@ -71,6 +73,7 @@ export function createEventPage() {
 		}
 	}
 	function initMap() {
+		if (!mapEl.isConnected) return;
 		map = L.map(mapEl, { minZoom: 5, maxZoom: 18 }).setView([36.2, 138.25], 5);
 		map.attributionControl.setPrefix(false);
 		L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
@@ -79,7 +82,10 @@ export function createEventPage() {
 		}).addTo(map);
 		map.on("click", (e) => setPoint(e.latlng.lat, e.latlng.lng));
 	}
-	requestAnimationFrame(() => requestAnimationFrame(initMap));
+	loadLeaflet().then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+		initMap();
+		if (picked && map) setPoint(picked.lat, picked.lon, 15); // found from the address before the map was ready
+	}))).catch(() => { mapNote.textContent = "地図を読み込めませんでした。場所の印なしでも登録できます。"; });
 
 	const place = h("fieldset", { class: "plain" },
 		h("label", { for: "ev-pref" }, "都道府県"), pref,

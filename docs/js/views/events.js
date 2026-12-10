@@ -7,6 +7,7 @@ import { DATA } from "../data.js";
 import { tapStar, loadRatings } from "./rated.js";
 import { userEvents } from "../api.js";
 import { fold } from "./search.js";
+import { loadLeaflet } from "../leaflet.js";
 
 const KINDS = {
 	events: { header: "Events", events: () => DATA.events, categories: () => DATA.eventCategories },
@@ -130,6 +131,7 @@ export async function eventPage(kind, startCategory, selectId) {
 	const SELECTED = { radius: 12, color: "#1F3A5F", weight: 3, fillColor: "#29FE92", fillOpacity: 1 };
 
 	function initMap() {
+		if (!mapEl.isConnected) return; // left the page while the map library was loading
 		map = L.map(mapEl, { minZoom: 5, maxZoom: 18 });
 		map.attributionControl.setPrefix(false);
 		L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
@@ -184,7 +186,9 @@ export async function eventPage(kind, startCategory, selectId) {
 	if (userLoadFailed) status.show("投稿されたイベントを読み込めませんでした。サンプルのイベントだけを表示しています。");
 
 	apply();
-	requestAnimationFrame(() => requestAnimationFrame(initMap)); // after the page is on screen, so the map knows its size
+	// The map library loads only on map pages; the map starts once it and the page are on screen (so it knows its size).
+	loadLeaflet().then(() => requestAnimationFrame(() => requestAnimationFrame(initMap)))
+		.catch(() => status.show("地図を読み込めませんでした。インターネット接続を確認して、ページを読み込み直してください。"));
 	loadRatings(status).then((s) => { summaries = s; apply(); });
 	return page;
 }
