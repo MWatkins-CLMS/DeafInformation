@@ -104,8 +104,6 @@ details.card summary { cursor: pointer; font-weight: bold; }
 	width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 [data-theme="light"] .tabs .tab[aria-current] svg.icon, :root:not([data-theme="dark"]) .tabs .tab[aria-current] svg.icon { background: var(--primary); color: #fff; }
-/* Header logo: the navy part needs a light backing on the dark header */
-[data-theme="dark"] .brand img { background: #fff; border-radius: 50%; }
 .tabs .tab:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .tabs .tab[aria-current] { background: var(--page-bg); border-bottom-color: var(--tab-line); font-weight: bold; }
 

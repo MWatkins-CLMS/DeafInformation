@@ -44,7 +44,7 @@ export function newsPage() {
 
 	return h("div", { class: "news" },
 		h("div", { class: "official-header" },
-			h("img", { src: "img/logo.svg", alt: "" }),
+			h("img", { src: "img/logo.png", alt: "" }),
 			h("div", {}, h("h2", {}, "マノリンク 公式お知らせ"), h("div", { class: "small" }, "運営事務局からの公式情報")),
 			h("span", { class: "badge-official", "aria-label": "公式アカウント" }, "✓ 公式")),
 		h("p", { class: "small", style: "margin:10px 18px;color:var(--text-2)" }, "このページの情報は、マノリンク運営事務局が発信している公式のお知らせです。"),
