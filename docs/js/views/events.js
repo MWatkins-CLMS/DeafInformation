@@ -1,4 +1,4 @@
-// イベント / 仕事 / 地図で探す: 国土地理院 map + filters (deaf-friendliness, category, 手話通訳, map area) + rated list.
+// イベント / 仕事: 国土地理院 map + filters (deaf-friendliness, category, 手話通訳, map area) + rated list.
 // Same behaviour as the app's EventListView: moving the map filters the list, pins follow the other filters,
 // tapping a pin selects the event, tapping an event moves the map to it.
 
@@ -12,7 +12,6 @@ import { loadLeaflet } from "../leaflet.js";
 const KINDS = {
 	events: { header: "Events", events: () => DATA.events, categories: () => DATA.eventCategories },
 	career: { header: "Career Events", events: () => DATA.careerEvents, categories: () => DATA.careerCategories },
-	all: { header: "Events & Career", events: () => [...DATA.events, ...DATA.careerEvents], categories: () => [...DATA.eventCategories, ...DATA.careerCategories] },
 };
 
 const RATING_OPTIONS = [{ key: 0, label: "すべて" }, { key: 1, label: "★1以上" }, { key: 2, label: "★2以上" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
@@ -181,7 +180,9 @@ export async function eventPage(kind, startCategory, selectId) {
 		panel, countEl,
 		h("div", { class: "section", style: "padding:0 10px" }, status),
 		pageHeader(k.header),
-		kind === "events" ? h("div", { class: "section", style: "padding-bottom:0;text-align:right" }, h("a", { class: "btn primary", href: "#/events/new" }, "＋ イベントを作る")) : null,
+		h("div", { class: "section", style: "padding-bottom:0;text-align:right;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap" },
+			h("a", { class: "btn outline", href: "#/map" }, "病院・学校も地図で見る"),
+			kind === "events" ? h("a", { class: "btn primary", href: "#/events/new" }, "＋ イベントを作る") : null),
 		list);
 	if (userLoadFailed) status.show("投稿されたイベントを読み込めませんでした。サンプルのイベントだけを表示しています。");
 

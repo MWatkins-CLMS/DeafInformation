@@ -77,8 +77,9 @@ export function listFilter({ name, placeholder, groups = [], onChange }) {
 		return words.every((w) => hay.includes(w));
 	}
 
-	function report(total, shown) {
-		countEl.textContent = `${total}件中 ${shown}件を表示`;
+	/** note (optional): added after the count, e.g. why some are not shown. */
+	function report(total, shown, note = "") {
+		countEl.textContent = `${total}件中 ${shown}件を表示` + note;
 	}
 
 	const el = h("div", { class: "list-filter", role: "search", "aria-label": `${name}の絞り込み` },

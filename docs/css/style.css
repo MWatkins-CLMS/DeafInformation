@@ -411,3 +411,12 @@ rt { font-size: .5em; font-weight: normal; line-height: 1.1; user-select: none; 
 [data-furigana-size="m"] rt { font-size: .5em; }
 [data-furigana-size="l"] rt { font-size: .62em; }
 [data-furigana-size="xl"] rt { font-size: .75em; }
+
+/* ---------- 地図で探す (views/places-map.js) ---------- */
+.map.tall { height: 420px; }
+@media (max-width: 599px) { .map.tall { height: 320px; } }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -2px 12px 8px; font-size: var(--fs-small); color: var(--text-2); }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.map-legend i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--surface-border); }
+.map-legend i.approx { background: transparent; border: 2px dashed var(--text-2); box-shadow: none; }
+.kind-badge { display: inline-block; color: #fff; font-size: 14px; font-weight: bold; padding: 1px 10px; border-radius: 999px; margin-bottom: 4px; }

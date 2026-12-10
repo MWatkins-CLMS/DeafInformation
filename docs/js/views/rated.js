@@ -38,7 +38,7 @@ const SORT_OPTIONS = [{ key: "default", label: "標準" }, { key: "average", lab
 const MINE_OPTIONS = [{ key: "all", label: "すべて" }, { key: "rated", label: "評価したもの" }, { key: "unrated", label: "まだ評価していないもの" }];
 
 /** A rated list with filters: keyword, prefecture, rating, your own rating, and the order. */
-function ratedList({ heading, name, placeholder, items, label, lines, text, prefecture }) {
+function ratedList({ heading, name, placeholder, items, label, lines, text, prefecture, mapType }) {
 	const status = statusBanner();
 	const list = h("div", {});
 	let summaries = {};
@@ -78,7 +78,9 @@ function ratedList({ heading, name, placeholder, items, label, lines, text, pref
 		}) : h("p", { class: "empty" }, "条件に合うものはありません"));
 	}
 
-	const page = h("div", {}, pageHeader(heading), filter.el, h("div", { class: "section", style: "padding-bottom:0" }, status), list);
+	const mapLink = h("div", { class: "section", style: "padding-bottom:0;text-align:right" },
+		h("a", { class: "btn outline", href: `#/map?type=${mapType}` }, "地図で見る"));
+	const page = h("div", {}, pageHeader(heading), mapLink, filter.el, h("div", { class: "section", style: "padding-bottom:0" }, status), list);
 	loadRatings(status).then((s) => { summaries = s; redraw(); });
 	return page;
 }
@@ -86,6 +88,7 @@ function ratedList({ heading, name, placeholder, items, label, lines, text, pref
 export function clinicsPage() {
 	return ratedList({
 		heading: "Doctors",
+		mapType: "clinic",
 		name: "医療機関",
 		placeholder: "病院名・先生・地域で探す（例：歯科、大阪）",
 		label: "",
@@ -99,6 +102,7 @@ export function clinicsPage() {
 export function schoolsPage() {
 	return ratedList({
 		heading: "Schools",
+		mapType: "school",
 		name: "学校",
 		placeholder: "学校名・先生・地域で探す（例：聴覚支援、兵庫）",
 		label: "生徒の評価",

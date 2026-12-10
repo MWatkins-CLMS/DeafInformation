@@ -8,6 +8,7 @@ import { homePage, childPage, govPage, learnPage, infoPage, aboutPage, reviewsPa
 import { createEventPage } from "./views/create-event.js";
 import { clinicsPage, schoolsPage } from "./views/rated.js";
 import { eventPage } from "./views/events.js";
+import { placesMapPage } from "./views/places-map.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
@@ -38,7 +39,7 @@ const ROUTES = [
 	[/^search$/, null, (_, q) => searchPage(q.get("q"))],
 	[/^events\/new$/, "イベントを作る", () => createEventPage()],
 	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
-	[/^map$/, "地図で探す", () => eventPage("all")],
+	[/^map$/, "地図で探す", (_, q) => placesMapPage(q.get("type"), q.get("select"))],
 	[/^gov$/, "行政", () => govPage()],
 	[/^child$/, "子育て", () => childPage()],
 	[/^learn$/, "学び", () => learnPage()],
