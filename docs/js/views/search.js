@@ -8,6 +8,7 @@ import { forum } from "../api.js";
 import { TOPICS } from "./home.js";
 import { icon } from "../icons.js";
 import { jpDateTime } from "../ui.js";
+import { PREFECTURES } from "../prefectures.js";
 
 const PER_SECTION = 20;
 
@@ -54,6 +55,8 @@ const PAGES = [
 	["イベント", "#/events", "イベント 交流会 体験 手話"], ["地図で探す", "#/map", "地図 マップ 場所 探す"],
 	["医療", "#/medicine", "医療 病院 クリニック 歯科 医者 評価"], ["ニュース", "#/news", "ニュース お知らせ 公式"],
 	["困っている", "#/trouble", "困っている 相談 質問 差別 バリア"], ["学び", "#/learn", "学び 知りたい 学ぶ"],
+	// Each prefecture's 行政 page (found by its name, short name or capital)
+	...PREFECTURES.map((p) => [`${p.name}の行政情報`, `#/gov/pref/${p.slug}`, `${p.name} ${p.short} ${p.capital} 行政 都道府県 県庁`]),
 ];
 const GROUP_NAMES = { gov: "行政", child: "子育て", learn: "学び" };
 

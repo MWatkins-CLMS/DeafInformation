@@ -7,6 +7,7 @@ import { icon } from "./icons.js";
 import { homePage, childPage, govPage, learnPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
 import { createEventPage } from "./views/create-event.js";
 import { placesMapPage } from "./views/places-map.js";
+import { prefecturePage } from "./views/pref-map.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
@@ -47,6 +48,7 @@ const ROUTES = [
 	[/^gov$/, "行政", () => govPage()],
 	[/^child$/, "子育て", () => childPage()],
 	[/^learn$/, "学び", () => learnPage()],
+	[/^gov\/pref\/([a-z]+)$/, null, (m) => prefecturePage(m[1])],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],
 	[/^news$/, "ニュース", () => newsPage()],
 	[/^trouble$/, "困っている", (_, q) => forumListPage(q.get("q"))],

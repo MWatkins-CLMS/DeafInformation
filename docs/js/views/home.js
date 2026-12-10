@@ -5,6 +5,7 @@ import { DATA } from "../data.js";
 import { heroBanner, categoryGrid, categoryButton, splitRow, stripBanner } from "./layout.js";
 import { currentUser } from "../api.js";
 import { listFilter, optionsFrom } from "./filters.js";
+import { prefectureMapCard } from "./pref-map.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -102,8 +103,11 @@ const topicButtons = (group, icons) => TOPICS[group].items.map(([key, label]) =>
 /** 行政: the landing design, with the six 行政 topics. */
 export function govPage() {
 	return h("div", {},
-		heroBanner({ id: "gov-hero-title", iconName: "government", title: "行政", lead: "役所の手続きと、使える支援・制度",
-			sub: "福祉サービス、手話通訳の派遣、障害者手帳、補聴器の支給、年金や手当など。", searchId: "gov-search" }),
+		// The hero banner with the prefecture map to its right (below it on narrow screens)
+		h("div", { class: "hero-split" },
+			heroBanner({ id: "gov-hero-title", iconName: "government", title: "行政", lead: "役所の手続きと、使える支援・制度",
+				sub: "福祉サービス、手話通訳の派遣、障害者手帳、補聴器の支給、年金や手当など。", searchId: "gov-search" }),
+			prefectureMapCard()),
 		categoryGrid(topicButtons("gov", { Welfare: "welfare", InterpreterDispatch: "chat", DisabilityCertificate: "card",
 			Procedures: "document", AssistiveDevices: "ear", DisabilityPension: "yen" }), ["知りたいことを選んでください"]),
 		splitRow({
