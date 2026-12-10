@@ -125,6 +125,31 @@ const ICONS = {
 		["path", { d: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" }],
 		["path", { d: "M9 4v14M15 6v14" }],
 	],
+	// 痛み: a lightning bolt (sharp pain)
+	pain: [
+		["path", { d: "M13 2 6 13h5l-1 9 7-11h-5l1-9z" }],
+	],
+	// 薬の飲み方: a clock
+	clock: [
+		["circle", { cx: 12, cy: 12, r: 9 }],
+		["path", { d: "M12 7v5l3 2" }],
+	],
+	// 薬の種類: a capsule
+	pill: [
+		["rect", { x: 2.5, y: 8, width: 19, height: 8, rx: 4, transform: "rotate(-40 12 12)" }],
+		["path", { d: "m9.5 9.5 5 5" }],
+	],
+	// 注意すること: a warning triangle
+	warning: [
+		["path", { d: "M12 3 2 20h20L12 3z" }],
+		["path", { d: "M12 10v4" }],
+		["circle", { cx: 12, cy: 17, r: 0.6, fill: "currentColor" }],
+	],
+	// 伝えたいこと: a speech card with lines
+	say: [
+		["path", { d: "M4 4h16v12H9l-5 4V4z" }],
+		["path", { d: "M8 8h8M8 12h5" }],
+	],
 	// 表示の設定: sliders
 	settings: [
 		["path", { d: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" }],

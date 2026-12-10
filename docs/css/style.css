@@ -504,3 +504,33 @@ rt { display: table-caption; caption-side: top; font-size: .5em; font-weight: no
 .pref-tile.pref-hidden { display: none; } /* outside the region chosen in 地方から選ぶ */
 .pref-list { margin: 4px 0 8px; padding-left: 1.3em; }
 .pref-list li { margin: 4px 0; }
+
+/* ---------- 医療: words used at hospitals and pharmacies (views/medical.js) ---------- */
+.hero-title.long { font-size: clamp(24px, 4vw, 34px); max-width: 22em; line-height: 1.35; }
+.med-results { max-width: 900px; margin: 0 auto; }
+.med-results h2 { font-size: var(--fs-medium); margin: 8px 12px 0; }
+.med-page, .med-bottom { max-width: 900px; margin: 0 auto; }
+.med-bottom { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.med-word-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.med-word-head h3 { font-size: 24px; margin: 0; }
+.med-reading { color: var(--text-2); }
+.med-meaning { margin: 6px 0; }
+.med-say { margin: 4px 0 8px; padding: 6px 10px; background: var(--subtle-bg); border-left: 4px solid var(--accent-line); border-radius: 4px; }
+.say-toggle[aria-pressed="true"] { font-weight: bold; }
+.say-bar {
+	display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+	background: var(--tint-bg); border: 1px solid var(--surface-border); border-radius: 10px; padding: 8px 14px; margin: 10px 12px;
+}
+.say-bar .icon { width: 24px; height: 24px; }
+/* 伝えたいこと: large text to show staff */
+.say-show { padding: 12px; }
+.say-card { max-width: 900px; margin: 0 auto; background: var(--surface-bg); border: 3px solid var(--primary); border-radius: 16px; padding: 20px 24px; }
+[data-theme="dark"] .say-card { border-color: var(--secondary); }
+.say-to { font-size: 20px; font-weight: bold; color: var(--accent-text); margin: 0 0 6px; }
+.say-main { font-size: clamp(24px, 4vw, 34px); font-weight: bold; line-height: 1.6; margin: 0 0 14px; }
+.say-list { font-size: clamp(22px, 3.4vw, 30px); line-height: 1.6; padding-left: 1.4em; margin: 0 0 14px; }
+.say-list li { padding: 6px 0; border-bottom: 1px solid var(--divider); }
+.say-list li span { margin-right: 10px; }
+.say-list .say-empty { list-style: none; margin-left: -1.4em; font-size: var(--fs-body); color: var(--text-2); }
+.say-note-label { display: block; font-weight: bold; margin-top: 6px; }
+#say-note { width: 100%; font-size: 24px; padding: 10px; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-bg); color: var(--text); }
