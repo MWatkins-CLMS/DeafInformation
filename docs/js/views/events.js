@@ -126,8 +126,8 @@ export async function eventPage(kind, startCategory, selectId) {
 	// ---- map (Leaflet + 地理院タイル) ----
 	let map = null;
 	const markers = new Map();
-	const NORMAL = { radius: 9, color: "#fff", weight: 2, fillColor: "#1776CF", fillOpacity: 0.95 };
-	const SELECTED = { radius: 12, color: "#fff", weight: 3, fillColor: "#E65100", fillOpacity: 1 };
+	const NORMAL = { radius: 9, color: "#fff", weight: 2, fillColor: "#1F3A5F", fillOpacity: 0.95 };
+	const SELECTED = { radius: 12, color: "#1F3A5F", weight: 3, fillColor: "#29FE92", fillOpacity: 1 };
 
 	function initMap() {
 		map = L.map(mapEl, { minZoom: 5, maxZoom: 18 });

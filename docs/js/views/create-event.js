@@ -45,7 +45,7 @@ export function createEventPage() {
 	function setPoint(lat, lon, zoom) {
 		picked = { lat, lon };
 		if (marker) marker.setLatLng([lat, lon]);
-		else marker = L.circleMarker([lat, lon], { radius: 11, color: "#fff", weight: 3, fillColor: "#E65100", fillOpacity: 1 }).addTo(map);
+		else marker = L.circleMarker([lat, lon], { radius: 11, color: "#1F3A5F", weight: 3, fillColor: "#29FE92", fillOpacity: 1 }).addTo(map);
 		if (zoom) map.setView([lat, lon], zoom);
 		mapNote.textContent = "場所を選びました。違う場合は、地図の正しい場所をクリックしてください。";
 	}

@@ -8,7 +8,7 @@ const CATEGORY = {
 	important: ["重要", "#C62828"],
 	update: ["アプリ更新", "#2E7D32"],
 	event: ["イベント", "#6A1B9A"],
-	notice: ["お知らせ", "#1776CF"],
+	notice: ["お知らせ", "#1F3A5F"],
 };
 
 export function newsPage() {
