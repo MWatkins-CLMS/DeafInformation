@@ -341,14 +341,16 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		Object.values(KINDS).map((k) => h("span", {}, h("i", { style: `background:${k.color}` }), k.pin)),
 		h("span", {}, h("i", { class: "approx" }), "おおよその場所"));
 
-	const page = h("div", {},
-		mapEl, legend,
-		h("div", { class: "section", style: "padding:0 10px" }, status),
-		h("div", { class: "map-filters", role: "search", "aria-label": "地図の絞り込み" },
-			h("div", { class: "list-filter-keyword" }, keyword),
-			h("div", { class: "kind-rows" }, Object.values(rowEls)),
-			countEl),
-		list);
+	// Desktop: filters and list on the left, the map on the right (staying in view). Phones: map on top, as before.
+	const page = h("div", { class: "map-layout" },
+		h("div", { class: "map-main" }, mapEl, legend),
+		h("div", { class: "map-side" },
+			h("div", { class: "section", style: "padding:0 10px" }, status),
+			h("div", { class: "map-filters", role: "search", "aria-label": "地図の絞り込み" },
+				h("div", { class: "list-filter-keyword" }, keyword),
+				h("div", { class: "kind-rows" }, Object.values(rowEls)),
+				countEl),
+			list));
 
 	apply();
 	loadLeaflet().then(() => requestAnimationFrame(() => requestAnimationFrame(initMap)))

@@ -276,6 +276,10 @@ new ResizeObserver(([entry]) => {
 	if (w !== lastWidth) { lastWidth = w; arrangeTiles(); }
 }).observe(view);
 
+// The header's height as --header-h, for things that stay in view below it (the 地図 page's map on desktop).
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--header-h", `${Math.round(e.target.getBoundingClientRect().height)}px`))
+	.observe(document.querySelector(".site-header"));
+
 buildNav();
 buildAccountButtons();
 auth.check();

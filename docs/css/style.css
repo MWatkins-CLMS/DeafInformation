@@ -56,7 +56,9 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; }
+html { height: 100%; }
+body { min-height: 100%; } /* not height: a body only one screen tall let the sticky header scroll away on long pages */
 body {
 	font-family: "Noto Sans JP", "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, sans-serif;
 	font-size: var(--fs-body); line-height: 1.6; background: var(--page-bg); color: var(--text);
@@ -561,3 +563,11 @@ rt { font-size: var(--rt-size, .5em); } /* set by the 大きさ slider (js/furig
 /* 地図 > 医療: the 評価 (minimum rating) slider */
 .star-slider { max-width: 420px; margin: 2px 0 6px; }
 .kind-panel h4 label { font-weight: bold; }
+
+/* 地図 on desktop: filters and list on the left, the map on the right, kept in view while the list scrolls */
+@media (min-width: 1000px) {
+	.map-layout { display: grid; grid-template-columns: minmax(380px, 40%) minmax(0, 1fr); align-items: start; }
+	.map-layout .map-main { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h, 100px) + 4px); }
+	.map-layout .map-side { grid-column: 1; grid-row: 1; min-width: 0; }
+	.map-layout .map.tall { height: calc(100vh - var(--header-h, 100px) - 60px); min-height: 360px; margin-top: 8px; }
+}
