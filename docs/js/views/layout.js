@@ -11,7 +11,7 @@ export function heroBanner({ id, logo = false, iconName, title, lead, sub, searc
 	return h("section", { class: "hero", "aria-labelledby": id },
 		h("div", { class: "hero-text" },
 			logo
-				? h("img", { class: "hero-logo", src: "img/logo.png", alt: "", width: 72, height: 72 })
+				? h("img", { class: "hero-logo", src: "img/logo.svg", alt: "", width: 72, height: 72 })
 				: h("span", { class: "hero-logo hero-icon" }, icon(iconName)),
 			h("p", { id, class: "hero-title" }, title),
 			lead ? h("p", { class: "hero-lead" }, lead) : null,
