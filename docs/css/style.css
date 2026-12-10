@@ -534,3 +534,20 @@ rt { display: table-caption; caption-side: top; font-size: .5em; font-weight: no
 .say-list .say-empty { list-style: none; margin-left: -1.4em; font-size: var(--fs-body); color: var(--text-2); }
 .say-note-label { display: block; font-weight: bold; margin-top: 6px; }
 #say-note { width: 100%; font-size: 24px; padding: 10px; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-bg); color: var(--text); }
+
+/* 医療 pictures (js/medical-pictures.js): one simple picture per word, at the left of its card */
+.med-word { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 16px; align-items: start; }
+.med-pic-box { background: var(--pic-bg); border-radius: 14px; padding: 8px; }
+.med-pic { display: block; width: 100%; height: auto; }
+.med-pic .l, .med-pic .s, .med-pic .a, .med-pic .h { stroke: var(--pic-line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.med-pic .l { fill: none; }
+.med-pic .s { fill: var(--pic-soft); }
+.med-pic .a { fill: var(--pic-accent); }
+.med-pic .h { fill: var(--pic-hot); }
+.med-pic .d { fill: var(--pic-line); }
+.med-pic .x { fill: none; stroke: #D32F2F; stroke-width: 4; stroke-linecap: round; }
+.med-pic .t, .med-pic .ta { fill: var(--pic-line); font-weight: bold; font-family: inherit; }
+.med-pic .ta { fill: #D32F2F; }
+:root { --pic-bg: #EEF3F9; --pic-line: #1F3A5F; --pic-soft: #FFFFFF; --pic-accent: #29FE92; --pic-hot: #FF8A80; }
+[data-theme="dark"] { --pic-bg: #1F3A5F; --pic-line: #E6EEF6; --pic-soft: #2C5282; --pic-accent: #29FE92; --pic-hot: #E57373; }
+@media (max-width: 599px) { .med-word { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; } .med-pic-box { padding: 5px; border-radius: 10px; } }

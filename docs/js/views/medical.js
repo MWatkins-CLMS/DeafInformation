@@ -7,6 +7,7 @@ import { icon } from "../icons.js";
 import { categoryGrid } from "./layout.js";
 import { fold } from "./search.js";
 import { MEDICAL_GROUPS, MEDICAL_WORDS } from "../medical-words.js";
+import { medicalPicture } from "../medical-pictures.js";
 
 const groupOf = (key) => MEDICAL_GROUPS.find((g) => g.key === key);
 
@@ -39,7 +40,7 @@ function sayBar() {
 	return bar;
 }
 
-/** One word: the word, its reading, what it means, the sentence to show, and a button to add it. */
+/** One word: its picture, the word, its reading, what it means, the sentence to show, and a button to add it. */
 function wordCard(w, showGroup = false) {
 	const button = h("button", { class: "chip say-toggle", type: "button", onclick: () => { say.toggle(w.id); refresh(); } });
 	function refresh() {
@@ -49,13 +50,15 @@ function wordCard(w, showGroup = false) {
 	}
 	refresh();
 	return h("article", { class: "card med-word" },
+		h("div", { class: "med-pic-box" }, medicalPicture(w.word)),
+		h("div", { class: "med-word-body" },
 		h("div", { class: "med-word-head" },
 			h("h3", { "data-no-furigana": "" }, w.word),
 			w.reading ? h("span", { class: "med-reading" }, w.reading) : null,
 			showGroup ? h("span", { class: "kind-tag" }, groupOf(w.group).label) : null),
 		h("p", { class: "med-meaning" }, w.meaning),
 		h("p", { class: "med-say" }, h("span", { class: "small muted" }, "伝える文："), w.say),
-		button);
+		button));
 }
 
 // ---- #/medical ----
