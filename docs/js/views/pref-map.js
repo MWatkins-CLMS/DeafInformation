@@ -17,14 +17,20 @@ const svg = (tag, attrs = {}, ...children) => {
 	return el;
 };
 
-/** The tile map: one link per prefecture. current (optional): the slug to highlight. */
+/**
+ * The tile map: one link per prefecture. current (optional): the slug to highlight.
+ * map.showRegion(key) shows only that region's prefectures and zooms in on them (null: all of Japan).
+ * The map keeps the shape of the whole of Japan, so the page doesn't move when the region changes.
+ */
 export function prefectureMap(current) {
 	const cols = Math.max(...PREFECTURES.map((p) => p.x + p.w));
 	const rows = Math.max(...PREFECTURES.map((p) => p.y + p.h));
+	const full = [0, 0, cols * STEP - GAP, rows * STEP - GAP];
 	const map = svg("svg", {
-		class: "pref-map", viewBox: `0 0 ${cols * STEP - GAP} ${rows * STEP - GAP}`, role: "group",
+		class: "pref-map", viewBox: full.join(" "), role: "group", style: `aspect-ratio: ${full[2]} / ${full[3]}`,
 		"aria-label": "日本の都道府県の地図。都道府県を選ぶと、その行政情報のページを開きます。",
 	});
+	const tiles = new Map(); // slug -> <a>
 	for (const p of PREFECTURES) {
 		const w = p.w * STEP - GAP, ht = p.h * STEP - GAP;
 		const link = svg("a", { href: `#/gov/pref/${p.slug}`, class: `pref-tile region-${p.region}`, "aria-label": p.name },
@@ -35,8 +41,34 @@ export function prefectureMap(current) {
 				"font-size": p.short.length >= 3 ? 10.5 : 13, "aria-hidden": "true",
 			}, p.short));
 		if (p.slug === current) link.setAttribute("aria-current", "page");
+		tiles.set(p.slug, link);
 		map.append(link);
 	}
+
+	let view = full.slice(), animation = 0;
+	map.showRegion = (region) => {
+		const shown = PREFECTURES.filter((p) => !region || p.region === region);
+		for (const p of PREFECTURES) tiles.get(p.slug).classList.toggle("pref-hidden", !shown.includes(p));
+		// The region's tiles, with a margin; never zoomed in more than 4 tiles wide or 3 high (北海道 alone).
+		let x0 = Math.min(...shown.map((p) => p.x)), y0 = Math.min(...shown.map((p) => p.y));
+		let x1 = Math.max(...shown.map((p) => p.x + p.w)), y1 = Math.max(...shown.map((p) => p.y + p.h));
+		const grow = (a, b, min) => { const extra = Math.max(0, min - (b - a)) / 2; return [a - extra, b + extra]; };
+		[x0, x1] = grow(x0 - 0.3, x1 + 0.3, 4);
+		[y0, y1] = grow(y0 - 0.3, y1 + 0.3, 3);
+		const target = region ? [x0 * STEP, y0 * STEP, (x1 - x0) * STEP - GAP, (y1 - y0) * STEP - GAP] : full;
+		// Glide to the new view (instantly if the visitor prefers less motion).
+		const from = view.slice(), start = performance.now();
+		const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+		cancelAnimationFrame(animation);
+		const step = (now) => {
+			const t = duration ? Math.min(1, (now - start) / duration) : 1;
+			const e = 1 - (1 - t) ** 3;
+			view = from.map((v, i) => v + (target[i] - v) * e);
+			map.setAttribute("viewBox", view.join(" "));
+			if (t < 1) animation = requestAnimationFrame(step);
+		};
+		animation = requestAnimationFrame(step);
+	};
 	return map;
 }
 
@@ -51,15 +83,29 @@ export function prefectureSelect(current, id = "pref-select") {
 	return h("div", { class: "pref-select" }, h("label", { for: id }, "リストから選ぶ"), select);
 }
 
-/** The card beside the 行政 hero banner. */
+/** The card beside the 行政 hero banner: the map, and a region picker that narrows it to one 地方. */
 export function prefectureMapCard() {
+	const map = prefectureMap();
+	const status = h("p", { class: "visually-hidden", "aria-live": "polite" });
+	const region = h("select", {
+		id: "region-select",
+		onchange: () => {
+			const r = REGIONS.find((x) => x.key === region.value);
+			map.showRegion(r?.key ?? null);
+			const count = r ? PREFECTURES.filter((p) => p.region === r.key).length : PREFECTURES.length;
+			status.textContent = r ? `地図に${r.label}地方の${count}の都道府県を表示しています。` : "地図に全国の都道府県を表示しています。";
+		},
+	},
+		h("option", { value: "" }, "全国（すべて）"),
+		REGIONS.map((r) => h("option", { value: r.key }, `${r.label}（${PREFECTURES.filter((p) => p.region === r.key).length}）`)));
 	return h("section", { class: "pref-card", "aria-labelledby": "pref-card-title" },
 		h("h2", { id: "pref-card-title" }, "都道府県の行政情報"),
 		h("p", { class: "small" }, "地図の都道府県を選ぶと、その都道府県の窓口や支援の案内を見られます。"),
-		prefectureMap(),
+		map,
 		h("div", { class: "pref-legend", "aria-hidden": "true" },
 			REGIONS.map((r) => h("span", {}, h("i", { class: `region-${r.key}` }), r.label))),
-		prefectureSelect());
+		h("div", { class: "pref-select" }, h("label", { for: "region-select" }, "地方から選ぶ"), region),
+		status);
 }
 
 // ---- one prefecture's page ----

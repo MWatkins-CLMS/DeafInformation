@@ -501,3 +501,4 @@ rt { display: table-caption; caption-side: top; font-size: .5em; font-weight: no
 .pref-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
 .pref-map-more summary { cursor: pointer; font-weight: bold; }
 .pref-map-more .pref-map { max-width: 560px; margin: 10px auto 0; }
+.pref-tile.pref-hidden { display: none; } /* outside the region chosen in 地方から選ぶ */
