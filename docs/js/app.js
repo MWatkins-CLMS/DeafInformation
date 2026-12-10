@@ -14,7 +14,7 @@ import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
 import { loginPage, signupPage, accountPage } from "./views/account.js";
 import { auth, currentUser } from "./api.js";
-import { furiganaPrefs, setFurigana, setFuriganaSize, setFuriganaLevel, initFurigana, SIZE_RANGE, sizeName, LEVELS } from "./furigana.js";
+import { furiganaPrefs, setFurigana, setFuriganaSize, setFuriganaLevel, initFurigana, SIZES, LEVELS } from "./furigana.js";
 import { chipRow } from "./ui.js";
 
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
@@ -202,23 +202,28 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !setting
 		try { await p; status.textContent = ""; }
 		catch { status.textContent = "ふりがなの準備ができませんでした。インターネット接続を確認して、もう一度お試しください。"; await setFurigana(false); onOff.refresh(); }
 	}, "ふりがな");
-	// ふりがなの大きさ: a slider from 35% to 80% of the text size
+	// ふりがなの大きさ: a slider with four stops — 小さい, ふつう, 大きい, とても大きい
 	const sizeNameEl = h("strong", {});
 	const sizeSlider = h("input", {
-		type: "range", id: "furigana-size", min: SIZE_RANGE.min, max: SIZE_RANGE.max, step: SIZE_RANGE.step, value: furiganaPrefs.size,
+		type: "range", id: "furigana-size", min: 0, max: SIZES.length - 1, step: 1, value: furiganaPrefs.size,
 		oninput: () => { setFuriganaSize(Number(sizeSlider.value)); showSize(); },
 	});
 	function showSize() {
-		const pct = Number(sizeSlider.value);
-		sizeNameEl.textContent = `${sizeName(pct)}（${pct}%）`;
-		sizeSlider.setAttribute("aria-valuetext", `${sizeName(pct)}、文字の${pct}%`);
+		const s = SIZES[Number(sizeSlider.value)];
+		sizeNameEl.textContent = s.label;
+		sizeSlider.setAttribute("aria-valuetext", s.label);
+		stops.forEach((el, i) => el.classList.toggle("on", i === Number(sizeSlider.value)));
 	}
+	// Under each stop, an あ at that size (tapping one also picks it); the name is shown above the slider
+	const stops = SIZES.map((s, i) => h("button", {
+		type: "button", class: "stop", tabindex: -1, "aria-hidden": "true", title: s.label, style: `font-size:${12 + i * 4}px;left:${(i / (SIZES.length - 1)) * 100}%`,
+		onclick: () => { sizeSlider.value = i; setFuriganaSize(i); showSize(); },
+	}, "あ"));
 	showSize();
 	const sizeBox = h("div", { class: "level-box" },
 		h("label", { for: "furigana-size" }, "大きさ：", sizeNameEl),
 		sizeSlider,
-		h("div", { class: "level-ends", "aria-hidden": "true" }, h("span", { style: "font-size:11px" }, "小さい"), h("span", {}, "ふつう"), h("span", { style: "font-size:17px" }, "大きい")),
-		h("button", { class: "chip", type: "button", style: "margin-top:4px", onclick: () => { sizeSlider.value = SIZE_RANGE.normal; setFuriganaSize(SIZE_RANGE.normal); showSize(); } }, "ふつうに戻す"));
+		h("div", { class: "size-stops" }, stops));
 	// 読める漢字のレベル: a slider from すべて (every kanji) to 中学・高校以上 (only kanji outside the 常用漢字)
 	const levelName = h("strong", { class: "level-name" });
 	const levelNote = h("p", { class: "small level-note" });
