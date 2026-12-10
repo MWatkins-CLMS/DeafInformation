@@ -21,8 +21,6 @@ import { prefectureOf, passesRating } from "./filters.js";
 import { fold } from "./search.js";
 import { loadLeaflet } from "../leaflet.js";
 
-const STAR_OPTIONS = [{ key: 0, label: "すべて" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
-const EVENT_STAR_OPTIONS = [{ key: 0, label: "すべて" }, { key: 1, label: "★1以上" }, { key: 2, label: "★2以上" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
 const MINE_OPTIONS = [{ key: "all", label: "すべて" }, { key: "rated", label: "評価したもの" }, { key: "unrated", label: "まだ評価していないもの" }];
 const SORT_OPTIONS = [{ key: "default", label: "標準" }, { key: "average", label: "評価が高い順" }, { key: "count", label: "評価の多い順" }];
 const INTERP_OPTIONS = [{ key: false, label: "指定なし" }, { key: true, label: "手話通訳ありのみ" }];
@@ -150,11 +148,11 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			k.rated ? [
 				group("都道府県（複数選択できます）", [...new Set(places.filter((p) => p.kind === key).map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v })),
 					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v))),
-				key === "clinic" ? starSlider("評価") : group(k.ratingLabel || "評価", STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
+				starSlider(k.ratingLabel || "評価"),
 				group("あなたの評価", MINE_OPTIONS, (v) => v === f.mine, (v) => { f.mine = v; }),
 				group("並び順", SORT_OPTIONS, (v) => v === f.sort, (v) => { f.sort = v; }),
 			].flat() : [
-				group("ろう者にやさしい度", EVENT_STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
+				starSlider("ろう者にやさしい度"),
 				group("イベントの種類（複数選択できます）", k.categories, (v) => f.cats.has(v), (v) => (f.cats.has(v) ? f.cats.delete(v) : f.cats.add(v))),
 				group("手話通訳", INTERP_OPTIONS, (v) => v === f.interp, (v) => { f.interp = v; }),
 			].flat(),
