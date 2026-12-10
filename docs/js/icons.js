@@ -120,6 +120,11 @@ const ICONS = {
 		["circle", { cx: 10.5, cy: 10.5, r: 6.5 }],
 		["path", { d: "m20 20-4.8-4.8" }],
 	],
+	// 地図: folded map with a pin
+	map: [
+		["path", { d: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" }],
+		["path", { d: "M9 4v14M15 6v14" }],
+	],
 	// 表示の設定: sliders
 	settings: [
 		["path", { d: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" }],

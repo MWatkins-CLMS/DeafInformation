@@ -420,3 +420,27 @@ rt { font-size: .5em; font-weight: normal; line-height: 1.1; user-select: none; 
 .map-legend i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--surface-border); }
 .map-legend i.approx { background: transparent; border: 2px dashed var(--text-2); box-shadow: none; }
 .kind-badge { display: inline-block; color: #fff; font-size: 14px; font-weight: bold; padding: 1px 10px; border-radius: 999px; margin-bottom: 4px; }
+
+/* 地図: a row per kind (医療・学校・イベント・仕事) that opens its own filters */
+.map-filters { margin: 4px 0 0; }
+.kind-rows { display: grid; gap: 6px; margin: 0 10px; }
+.kind-row { border: 1px solid var(--surface-border); border-radius: 8px; background: var(--subtle-bg); }
+.kind-head { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; }
+.kind-head input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); flex: 0 0 auto; cursor: pointer; }
+[data-theme="dark"] .kind-head input[type="checkbox"] { accent-color: var(--secondary); }
+.kind-head label { display: inline-flex; align-items: center; gap: 8px; font-weight: bold; cursor: pointer; }
+.kind-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--surface-border); flex: 0 0 auto; }
+.kind-count { font-weight: normal; color: var(--text-muted); font-size: var(--fs-small); }
+.kind-summary { flex: 1; min-width: 0; color: var(--accent-text); font-size: var(--fs-small); }
+.kind-toggle { margin-left: auto; background: var(--chip-off-bg); color: var(--chip-off-text); border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.kind-toggle[aria-expanded="true"] { background: var(--chip-on-bg); color: var(--chip-on-text); }
+.kind-panel { padding: 0 12px 10px 44px; border-top: 1px solid var(--surface-border); }
+.kind-panel h4 { margin: 8px 0 2px; font-size: var(--fs-small); }
+.kind-row.off .kind-head label { color: var(--text-muted); }
+.kind-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 12px 0; padding-bottom: 4px; border-bottom: 2px solid var(--accent-line); }
+.kind-section-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-medium); }
+@media (max-width: 599px) {
+	.kind-head { flex-wrap: wrap; }
+	.kind-summary { order: 3; flex-basis: 100%; padding-left: 32px; }
+	.kind-panel { padding-left: 12px; }
+}

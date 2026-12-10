@@ -120,7 +120,7 @@ export function createEventPage() {
 					lat: picked?.lat ?? null, lon: picked?.lon ?? null,
 					description: description.value, url: link.value.trim(),
 				});
-				location.hash = `#/events?select=${encodeURIComponent(ev.id)}`;
+				location.hash = `#/map?type=event&select=${encodeURIComponent(ev.id)}`;
 			} catch (err) {
 				status.show(err instanceof ApiError ? err.message : "登録できませんでした。");
 			} finally { submit.disabled = false; }

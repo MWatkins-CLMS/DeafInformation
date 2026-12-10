@@ -1,118 +1,272 @@
-// 地図で探す (#/map): hospitals (医療), schools (学校), events (イベント, including ones posted by users) and
-// work events (仕事) on one 国土地理院 map, with a pin colour for each kind.
-// Filters: kind, prefecture and keyword. As on the イベント page, moving the map limits the list to the
-// visible area, tapping a pin selects its card, and tapping a card moves the map to its pin.
-//   #/map?type=clinic|school|event|career  starts with one kind selected;  ?select=<id> opens one place.
+// 地図 (#/map): 医療, 学校, イベント and 仕事 in one page — one 国土地理院 map and one list.
+//
+// Above the list is a row for each of the four. Its checkbox shows or hides that kind (on the map and in
+// the list); checking it also opens the row, and ▼ opens or closes it. An open row has that kind's own
+// filters, the same ones its separate page had:
+//   医療 / 学校   都道府県, rating, your own rating, order
+//   イベント / 仕事  ろう者にやさしい度, kind of event, 手話通訳
+// One keyword box searches all four. As before, moving the map limits the list to the visible area,
+// tapping a pin selects its card, and tapping a card moves the map to its pin.
+//
+// Addresses: #/map?type=clinic|school|event|career shows only that kind (its row open);
+// &category=<event category> preselects one; &select=<id> opens one place.
+// The old pages (#/medicine, #/school, #/events, #/career) redirect here (see app.js).
 
-import { h, mount, pageHeader, statusBanner, averageText, jpDateTime } from "../ui.js";
+import { h, mount, statusBanner, starButtons, averageText, jpDateTime, chipRow } from "../ui.js";
 import { DATA } from "../data.js";
 import { PLACE_LOCATIONS } from "../place-locations.js";
-import { userEvents } from "../api.js";
-import { loadRatings } from "./rated.js";
-import { listFilter, prefectureOf } from "./filters.js";
+import { userEvents, currentUser } from "../api.js";
+import { tapStar, loadRatings } from "./rated.js";
+import { prefectureOf, passesRating } from "./filters.js";
+import { fold } from "./search.js";
 import { loadLeaflet } from "../leaflet.js";
 
-/** The kinds of place, with their pin colour and the page that has their full details. */
-const KINDS = {
-	clinic: { label: "病院", color: "#C62828", page: () => "#/medicine" },
-	school: { label: "学校", color: "#6A3FC1", page: () => "#/school" },
-	event: { label: "イベント", color: "#1F3A5F", page: (id) => `#/events?select=${encodeURIComponent(id)}` },
-	career: { label: "仕事のイベント", color: "#C76A00", page: (id) => `#/career?select=${encodeURIComponent(id)}` },
-};
+const STAR_OPTIONS = [{ key: 0, label: "すべて" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
+const EVENT_STAR_OPTIONS = [{ key: 0, label: "すべて" }, { key: 1, label: "★1以上" }, { key: 2, label: "★2以上" }, { key: 3, label: "★3以上" }, { key: 4, label: "★4以上" }, { key: 5, label: "★5" }];
+const MINE_OPTIONS = [{ key: "all", label: "すべて" }, { key: "rated", label: "評価したもの" }, { key: "unrated", label: "まだ評価していないもの" }];
+const SORT_OPTIONS = [{ key: "default", label: "標準" }, { key: "average", label: "評価が高い順" }, { key: "count", label: "評価の多い順" }];
+const INTERP_OPTIONS = [{ key: false, label: "指定なし" }, { key: true, label: "手話通訳ありのみ" }];
 const SELECTED = { radius: 12, color: "#1F3A5F", weight: 3, fillColor: "#29FE92", fillOpacity: 1, dashArray: null };
 
-const eventCat = Object.fromEntries([...DATA.eventCategories, ...DATA.careerCategories].map((c) => [c.key, c.label]));
+/** The four kinds, in the order of their rows. rated: 医療/学校 style; else event style. */
+const KINDS = {
+	clinic: { label: "医療", pin: "病院", color: "#C62828", rated: true, ratingLabel: "" },
+	school: { label: "学校", pin: "学校", color: "#6A3FC1", rated: true, ratingLabel: "生徒の評価" },
+	event: { label: "イベント", pin: "イベント", color: "#1F3A5F", categories: DATA.eventCategories },
+	career: { label: "仕事", pin: "仕事のイベント", color: "#C76A00", categories: DATA.careerCategories },
+};
 
-/** Everything as one list of places: { id, kind, name, lines[], place, prefecture, lat, lon, approx, text }. */
-function collect(userPosted) {
-	const out = [];
-	for (const c of DATA.clinics) {
-		const loc = PLACE_LOCATIONS[c.id];
-		out.push({
-			id: c.id, kind: "clinic", name: c.name, lines: [c.doctor ? `${c.doctor} 先生` : ""], place: c.location,
-			prefecture: prefectureOf(c.location), lat: loc?.lat ?? null, lon: loc?.lon ?? null, approx: !!loc?.approx,
-		});
-	}
-	for (const s of DATA.schools) {
-		const loc = PLACE_LOCATIONS[s.id];
-		out.push({
-			id: s.id, kind: "school", name: s.name, lines: [s.teachers], place: `${s.prefecture ?? ""}${s.address ?? ""}`,
-			prefecture: s.prefecture || prefectureOf(s.address), lat: loc?.lat ?? null, lon: loc?.lon ?? null, approx: !!loc?.approx,
-		});
-	}
-	const events = (list, kind) => list.map((e) => ({
-		id: e.id, kind, name: e.title,
-		lines: [jpDateTime(e.startsAt), e.organizer, e.categories.map((c) => eventCat[c]).filter(Boolean).join("・")],
-		place: e.venue ? `${e.venue}（${e.prefecture}${e.address ?? ""}）` : `${e.prefecture}${e.address ?? ""}`,
-		prefecture: e.online ? "" : (prefectureOf(e.prefecture) || prefectureOf(e.address)), lat: e.lat, lon: e.lon, approx: false,
-		interpreter: e.hasInterpreter,
-	}));
-	out.push(...events([...DATA.events, ...userPosted], "event"), ...events(DATA.careerEvents, "career"));
-	for (const p of out) p.text = [KINDS[p.kind].label, p.name, ...p.lines, p.place].join(" ");
-	return out;
+function located(id) {
+	const loc = PLACE_LOCATIONS[id];
+	return { lat: loc?.lat ?? null, lon: loc?.lon ?? null, approx: !!loc?.approx };
 }
 
-export async function placesMapPage(startType, selectId) {
+export async function placesMapPage({ type, category, select: selectId } = {}) {
 	const status = statusBanner();
+
+	// ---- everything, as { id, kind, item, lat, lon, approx, prefecture, text } ----
 	let userPosted = [];
 	try { userPosted = await userEvents.list(); } catch { status.show("投稿されたイベントを読み込めませんでした。サンプルのイベントだけを表示しています。"); }
-	const places = collect(userPosted);
+	const byStart = (a, b) => a.startsAt.localeCompare(b.startsAt);
+	const catLabel = Object.fromEntries([...DATA.eventCategories, ...DATA.careerCategories].map((c) => [c.key, c.label]));
+	let places = [
+		...DATA.clinics.map((c) => ({ id: c.id, kind: "clinic", item: c, ...located(c.id), prefecture: prefectureOf(c.location), text: [c.name, c.doctor, c.location] })),
+		...DATA.schools.map((s) => ({ id: s.id, kind: "school", item: s, ...located(s.id), prefecture: s.prefecture || prefectureOf(s.address), text: [s.name, s.teachers, s.prefecture, s.address] })),
+		...[...DATA.events, ...userPosted].sort(byStart).map((e) => eventPlace(e, "event")),
+		...[...DATA.careerEvents].sort(byStart).map((e) => eventPlace(e, "career")),
+	];
+	function eventPlace(e, kind) {
+		return {
+			id: e.id, kind, item: e, lat: e.lat, lon: e.lon, approx: false, prefecture: e.prefecture,
+			text: [e.title, e.organizer, e.venue, e.prefecture, e.address, e.description, ...e.categories.map((c) => catLabel[c])],
+		};
+	}
+	for (const p of places) p.folded = fold(p.text.filter(Boolean).join(" "));
 	const hasLoc = (p) => p.lat !== null && p.lat !== undefined && p.lon !== null && p.lon !== undefined;
 
-	let bounds = null;
+	// ---- filter state ----
+	const startKind = { clinic: "clinic", school: "school", event: "event", career: "career" }[type] ?? null;
 	let summaries = {};
+	let bounds = null;
 	let selectedId = null;
+	let words = [];
+	const sub = {}; // per kind: { on, open, ...its filters }
+	for (const [key, k] of Object.entries(KINDS)) {
+		sub[key] = k.rated
+			? { on: !startKind || startKind === key, open: startKind === key, pref: new Set(), stars: 0, mine: "all", sort: "default" }
+			: { on: !startKind || startKind === key, open: startKind === key, stars: 0, cats: new Set(), interp: false };
+	}
+	if (category && catLabel[category]) {
+		const kind = DATA.careerCategories.some((c) => c.key === category) ? "career" : "event";
+		sub[kind].cats.add(category);
+		if (!startKind) { for (const k of Object.keys(sub)) sub[k].on = k === kind; sub[kind].open = true; }
+	}
+	if (selectId) { const p = places.find((x) => x.id === selectId); if (p) sub[p.kind].on = true; }
 
-	const prefOptions = [...new Set(places.map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v }));
-	const filter = listFilter({
-		name: "場所", placeholder: "名前・地域・先生・主催者で探す（例：歯科、大阪、手話）",
-		groups: [
-			{ key: "kind", title: "種類", multi: true, options: Object.entries(KINDS).map(([key, k]) => ({ key, label: k.label })) },
-			{ key: "pref", title: "都道府県", multi: true, options: prefOptions },
-		],
-		onChange: () => apply(),
+	const passesKeyword = (p) => words.every((w) => p.folded.includes(w));
+	function passesSub(p) {
+		const f = sub[p.kind];
+		if (!f.on || !passesKeyword(p)) return false;
+		const s = summaries[p.id];
+		if (KINDS[p.kind].rated) {
+			return (f.pref.size === 0 || f.pref.has(p.prefecture)) && passesRating(s, f.stars) &&
+				(f.mine === "all" || (f.mine === "rated") === !!s?.myRating);
+		}
+		return passesRating(s, f.stars) && (!f.interp || p.item.hasInterpreter) &&
+			(f.cats.size === 0 || p.item.categories.some((c) => f.cats.has(c)));
+	}
+	const inView = (p) => !bounds || !hasLoc(p) || bounds.contains([p.lat, p.lon]);
+
+	// ---- the rows ----
+	const keyword = h("input", {
+		class: "search", type: "search", autocomplete: "off",
+		placeholder: "名前・地域・先生・主催者で探す（例：歯科、大阪、手話カフェ）", "aria-label": "地図の場所をキーワードで絞り込む",
+		oninput: () => { words = fold(keyword.value).split(/\s+/).filter(Boolean); apply(); },
 	});
-	if (startType && KINDS[startType]) filter.state.kind.add(startType);
+	const rowEls = {};
+	for (const [key, k] of Object.entries(KINDS)) rowEls[key] = kindRow(key, k);
 
-	const passes = (p) => filter.keywordMatches(p.text) &&
-		(filter.state.kind.size === 0 || filter.state.kind.has(p.kind)) &&
-		(filter.state.pref.size === 0 || filter.state.pref.has(p.prefecture));
+	function kindRow(key, k) {
+		const f = sub[key];
+		const panelId = `subfilters-${key}`;
+		const check = h("input", {
+			type: "checkbox", id: `kind-${key}`,
+			onchange: () => { f.on = check.checked; f.open = f.on; refreshRow(); apply(); },
+		});
+		const count = h("span", { class: "kind-count" });
+		const summary = h("span", { class: "kind-summary" });
+		const toggle = h("button", {
+			class: "kind-toggle", type: "button", "aria-controls": panelId, "aria-label": `${k.label}の絞り込みを開く`,
+			onclick: () => { f.open = !f.open; refreshRow(); },
+		}, "▼");
+		const chips = [];
+		const group = (title, options, isOn, onToggle) => {
+			const row = chipRow(options, isOn, (v) => { onToggle(v); chips.forEach((c) => c.refresh()); refreshRow(); apply(); }, `${k.label}：${title}`);
+			chips.push(row);
+			return [h("h4", {}, title), row.el];
+		};
+		const panel = h("div", { class: "kind-panel", id: panelId },
+			k.rated ? [
+				group("都道府県（複数選択できます）", [...new Set(places.filter((p) => p.kind === key).map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v })),
+					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v))),
+				group(k.ratingLabel || "評価", STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
+				group("あなたの評価", MINE_OPTIONS, (v) => v === f.mine, (v) => { f.mine = v; }),
+				group("並び順", SORT_OPTIONS, (v) => v === f.sort, (v) => { f.sort = v; }),
+			].flat() : [
+				group("ろう者にやさしい度", EVENT_STAR_OPTIONS, (v) => v === f.stars, (v) => { f.stars = v; }),
+				group("イベントの種類（複数選択できます）", k.categories, (v) => f.cats.has(v), (v) => (f.cats.has(v) ? f.cats.delete(v) : f.cats.add(v))),
+				group("手話通訳", INTERP_OPTIONS, (v) => v === f.interp, (v) => { f.interp = v; }),
+			].flat(),
+			h("button", { class: "chip", type: "button", style: "margin-top:4px", onclick: () => { clearSub(key); chips.forEach((c) => c.refresh()); refreshRow(); apply(); } }, "この条件をクリア"));
+		const el = h("div", { class: "kind-row" },
+			h("div", { class: "kind-head" },
+				check,
+				h("label", { for: `kind-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), k.label, count),
+				summary, toggle),
+			panel);
+		function refreshRow() {
+			check.checked = f.on;
+			panel.hidden = !f.open;
+			toggle.textContent = f.open ? "▲" : "▼";
+			toggle.setAttribute("aria-expanded", String(f.open));
+			toggle.setAttribute("aria-label", `${k.label}の絞り込みを${f.open ? "閉じる" : "開く"}`);
+			el.classList.toggle("off", !f.on);
+			summary.textContent = subSummary(key);
+		}
+		el.refresh = refreshRow;
+		el.setCount = (shown, total) => { count.textContent = `${shown} / ${total}件`; };
+		refreshRow();
+		return el;
+	}
 
+	function clearSub(key) {
+		const f = sub[key];
+		if (KINDS[key].rated) Object.assign(f, { pref: new Set(), stars: 0, mine: "all", sort: "default" });
+		else Object.assign(f, { stars: 0, cats: new Set(), interp: false });
+	}
+
+	function subSummary(key) {
+		const f = sub[key], k = KINDS[key];
+		const parts = [];
+		if (k.rated) {
+			parts.push(...f.pref);
+			if (f.stars) parts.push(f.stars === 5 ? "★5" : `★${f.stars}以上`);
+			if (f.mine !== "all") parts.push(MINE_OPTIONS.find((o) => o.key === f.mine).label);
+			if (f.sort !== "default") parts.push(SORT_OPTIONS.find((o) => o.key === f.sort).label);
+		} else {
+			if (f.stars) parts.push(f.stars === 5 ? "★5" : `★${f.stars}以上`);
+			for (const c of k.categories) if (f.cats.has(c.key)) parts.push(c.label);
+			if (f.interp) parts.push("手話通訳あり");
+		}
+		return parts.join("・");
+	}
+
+	// ---- the list: one section per kind that is shown ----
+	const countEl = h("div", { class: "result-count", "aria-live": "polite" });
 	const list = h("div", {});
-	const legend = h("div", { class: "map-legend", "aria-hidden": "true" },
-		Object.values(KINDS).map((k) => h("span", {}, h("i", { style: `background:${k.color}` }), k.label)),
-		h("span", {}, h("i", { class: "approx" }), "おおよその場所"));
 
 	function apply() {
-		const matches = places.filter((p) => passes(p) && (!bounds || !hasLoc(p) || bounds.contains([p.lat, p.lon])));
-		filter.report(places.length, matches.length, bounds ? "（地図の表示範囲内。場所のないものは常に表示）" : "");
-		mount(list, matches.length ? matches.map(card) : h("p", { class: "empty" }, "条件に合う場所はありません"));
+		const sections = [];
+		let total = 0, shown = 0;
+		for (const [key, k] of Object.entries(KINDS)) {
+			const all = places.filter((p) => p.kind === key);
+			let matches = all.filter((p) => passesSub(p) && inView(p));
+			rowEls[key].setCount(sub[key].on ? matches.length : 0, all.length);
+			if (!sub[key].on) continue;
+			total += all.length;
+			shown += matches.length;
+			if (k.rated && sub[key].sort !== "default") matches = sortRated(matches, sub[key].sort);
+			sections.push(h("section", { class: "kind-section", "aria-labelledby": `list-${key}` },
+				h("div", { class: "kind-section-head" },
+					h("h2", { id: `list-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), `${k.label}（${matches.length}件）`),
+					key === "event" ? h("a", { class: "btn primary", href: "#/events/new" }, "＋ イベントを作る") : null),
+				matches.length ? matches.map((p) => (k.rated ? ratedCard(p) : eventCard(p))) : h("p", { class: "empty" }, "条件に合うものはありません")));
+		}
+		mount(list, sections.length ? sections : h("p", { class: "empty" }, "上の「医療・学校・イベント・仕事」から、見たいものにチェックを入れてください。"));
+		countEl.textContent = `${total}件中 ${shown}件を表示` + (bounds ? "（地図の表示範囲内。オンラインなど場所のないものは常に表示）" : "");
 		updatePins();
 	}
 
-	function card(p) {
-		const k = KINDS[p.kind];
-		const s = summaries[p.id];
-		return h("article", {
-			class: "card event place", "data-id": p.id, "aria-current": p.id === selectedId ? "true" : null,
-			onclick: (ev) => { if (!ev.target.closest("a, button")) select(p.id, true); },
-		},
-			h("span", { class: "kind-badge", style: `background:${k.color}` }, k.label),
-			p.interpreter ? h("span", { class: "badge green", style: "margin-left:6px" }, "手話通訳あり") : null,
-			h("h3", {}, p.name),
-			p.lines.filter(Boolean).map((l) => h("div", { class: "small" }, l)),
-			h("div", {}, p.place, p.approx ? h("span", { class: "small muted" }, "（地図はおおよその場所）") : null,
-				!hasLoc(p) ? h("span", { class: "small muted" }, "（地図に表示する場所がありません）") : null),
-			h("div", { class: "rating-line small" }, averageText(s?.average ?? 0, s?.count ?? 0)),
-			h("a", { class: "small", href: k.page(p.id) }, `${k.label}のページで見る・評価する →`));
+	function sortRated(items, sort) {
+		const avg = (p) => (summaries[p.id]?.count ? summaries[p.id].average : -1);
+		const cnt = (p) => summaries[p.id]?.count ?? 0;
+		return [...items].sort(sort === "average" ? (a, b) => avg(b) - avg(a) || cnt(b) - cnt(a) : (a, b) => cnt(b) - cnt(a) || avg(b) - avg(a));
+	}
+
+	const cardAttrs = (p) => ({
+		class: "card event place", "data-id": p.id, "aria-current": p.id === selectedId ? "true" : null,
+		onclick: (ev) => { if (!ev.target.closest(".star, a, button")) select(p.id, true); },
+	});
+	const where = (p) => (p.approx ? h("span", { class: "small muted" }, "（地図はおおよその場所）") : null);
+
+	/** 医療 / 学校 card (as on the old 医療 and 学校 pages). */
+	function ratedCard(p) {
+		const c = p.item, s = summaries[p.id], k = KINDS[p.kind];
+		const lines = p.kind === "clinic"
+			? [h("h3", {}, c.name), h("div", { style: "font-style:italic" }, c.doctor), h("div", {}, c.location, where(p))]
+			: [h("h3", {}, c.name), h("div", { style: "font-style:italic" }, c.teachers), h("div", {}, c.prefecture + (c.address || ""), where(p))];
+		return h("article", cardAttrs(p),
+			lines,
+			h("div", { class: "rating-line" }, k.ratingLabel, k.ratingLabel ? "　" : "", averageText(s?.average ?? 0, s?.count ?? 0)),
+			h("div", { class: "small" }, "あなたの評価"),
+			starButtons(s?.myRating ?? 0, (star) => tapStar(c, star, summaries, status, apply)));
+	}
+
+	/** イベント / 仕事 card (as on the old イベント and 仕事 pages). */
+	function eventCard(p) {
+		const e = p.item, s = summaries[p.id];
+		const place = e.venue ? `${e.venue}（${e.prefecture}${e.address ?? ""}）` : `${e.prefecture}${e.address ?? ""}`;
+		return h("article", cardAttrs(p),
+			h("h3", {}, e.title),
+			h("div", { class: "types" }, e.categories.map((c) => catLabel[c]).filter(Boolean).join("・")),
+			e.hasInterpreter ? h("span", { class: "badge green" }, "手話通訳あり") : null,
+			h("div", { class: "date" }, jpDateTime(e.startsAt)),
+			h("div", { class: "org" }, e.organizer),
+			h("div", {}, place),
+			e.postedBy ? h("div", { class: "small muted" }, `投稿：${e.postedBy}`) : null,
+			e.description ? h("p", { class: "small prewrap event-desc" }, e.description) : null,
+			e.url ? h("a", { class: "small", href: e.url, target: "_blank", rel: "noopener noreferrer" }, "詳しい情報 ↗") : null,
+			e.mine && currentUser() ? h("button", { class: "chip", type: "button", style: "margin-top:6px", onclick: () => removeEvent(p) }, "このイベントを削除") : null,
+			h("div", { class: "rating-line" }, "ろう者にやさしい度　", averageText(s?.average ?? 0, s?.count ?? 0)),
+			h("div", { class: "small" }, "あなたの評価"),
+			starButtons(s?.myRating ?? 0, (star) => tapStar(e, star, summaries, status, apply)));
+	}
+
+	async function removeEvent(p) {
+		if (!confirm(`「${p.item.title}」を削除しますか？`)) return;
+		try {
+			await userEvents.remove(p.id);
+			places = places.filter((x) => x.id !== p.id);
+			apply();
+		} catch (err) { status.show(err.message || "削除できませんでした。"); }
 	}
 
 	// ---- map ----
 	let map = null;
 	const markers = new Map();
-	const mapEl = h("div", { class: "map tall", role: "application", "aria-label": "病院・学校・イベントの地図。地図を動かすと、表示範囲の場所だけが下の一覧に表示されます。" });
-	const pinStyle = (p) => p.id === selectedId ? SELECTED
-		: { radius: 9, color: "#fff", weight: 2, fillColor: KINDS[p.kind].color, fillOpacity: 0.95, dashArray: p.approx ? "3 3" : null };
+	const mapEl = h("div", { class: "map tall", role: "application", "aria-label": "医療・学校・イベント・仕事の地図。地図を動かすと、表示範囲のものだけが下の一覧に表示されます。" });
+	const pinStyle = (p) => (p.id === selectedId ? SELECTED
+		: { radius: 9, color: "#fff", weight: 2, fillColor: KINDS[p.kind].color, fillOpacity: 0.95, dashArray: p.approx ? "3 3" : null });
 
 	function initMap() {
 		if (!mapEl.isConnected) return;
@@ -124,8 +278,9 @@ export async function placesMapPage(startType, selectId) {
 		}).addTo(map);
 		let t = null;
 		map.on("moveend zoomend", () => { clearTimeout(t); t = setTimeout(() => { bounds = map.getBounds(); apply(); }, 250); });
-		const located = places.filter(hasLoc);
-		if (located.length) map.fitBounds(L.latLngBounds(located.map((p) => [p.lat, p.lon])).pad(0.3), { maxZoom: 12 });
+		const shown = places.filter((p) => hasLoc(p) && sub[p.kind].on);
+		const fit = shown.length ? shown : places.filter(hasLoc);
+		if (fit.length) map.fitBounds(L.latLngBounds(fit.map((p) => [p.lat, p.lon])).pad(0.3), { maxZoom: 12 });
 		else map.fitBounds([[24.0, 122.9], [45.6, 146.0]]);
 		updatePins();
 		if (selectId && places.some((p) => p.id === selectId)) {
@@ -138,31 +293,45 @@ export async function placesMapPage(startType, selectId) {
 		if (!map) return;
 		markers.forEach((m) => m.remove());
 		markers.clear();
-		for (const p of places.filter((x) => hasLoc(x) && passes(x))) {
+		for (const p of places.filter((x) => hasLoc(x) && passesSub(x))) {
+			const name = p.item.title ?? p.item.name;
+			const label = p.item.startsAt ? h("span", {}, name, h("br"), h("span", { style: "font-weight:normal" }, jpDateTime(p.item.startsAt))) : h("span", {}, name);
 			const m = L.circleMarker([p.lat, p.lon], pinStyle(p))
-				.bindTooltip(h("span", {}, `${KINDS[p.kind].label}：${p.name}`), { className: "event-label", direction: "top", offset: [0, -8] })
+				.bindTooltip(h("span", {}, h("span", { style: `color:${KINDS[p.kind].color}` }, `${KINDS[p.kind].pin}　`), label), { className: "event-label", direction: "top", offset: [0, -8] })
 				.on("click", () => select(p.id, false))
 				.addTo(map);
 			markers.set(p.id, m);
 		}
 	}
 
+	/** Selects a place: highlights its card and pin; fromList = true also moves the map to it. */
 	function select(id, fromList) {
 		selectedId = id;
 		for (const el of list.querySelectorAll(".place")) el.setAttribute("aria-current", String(el.dataset.id === id));
-		markers.forEach((m, mid) => { const p = places.find((x) => x.id === mid); m.setStyle(pinStyle(p)); m.setRadius(pinStyle(p).radius); if (mid === id) m.bringToFront(); });
+		markers.forEach((m, mid) => {
+			const st = pinStyle(places.find((x) => x.id === mid));
+			m.setStyle(st).setRadius(st.radius);
+			if (mid === id) m.bringToFront();
+		});
 		const m = markers.get(id);
 		if (fromList && m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 13)); m.openTooltip(); }
 		if (!fromList) list.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
+	const legend = h("div", { class: "map-legend", "aria-hidden": "true" },
+		Object.values(KINDS).map((k) => h("span", {}, h("i", { style: `background:${k.color}` }), k.pin)),
+		h("span", {}, h("i", { class: "approx" }), "おおよその場所"));
+
 	const page = h("div", {},
-		pageHeader("地図で探す", "病院・学校・イベント・仕事のイベントを、1つの地図で探せます"),
 		mapEl, legend,
 		h("div", { class: "section", style: "padding:0 10px" }, status),
-		filter.el,
+		h("div", { class: "map-filters", role: "search", "aria-label": "地図の絞り込み" },
+			h("div", { class: "list-filter-keyword" }, keyword),
+			h("div", { class: "kind-rows" }, Object.values(rowEls)),
+			countEl),
 		list);
 
+	apply();
 	loadLeaflet().then(() => requestAnimationFrame(() => requestAnimationFrame(initMap)))
 		.catch(() => status.show("地図を読み込めませんでした。インターネット接続を確認して、ページを読み込み直してください。"));
 	loadRatings(status).then((s) => { summaries = s; apply(); });

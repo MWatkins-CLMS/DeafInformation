@@ -1,13 +1,11 @@
 // マノリンク web: page shell (header with tabs, light/dark switch) and routing.
-// Pages are addressed with the URL hash, e.g. #/events?category=experience, so they work on GitHub Pages
+// Pages are addressed with the URL hash, e.g. #/map?type=event, so they work on GitHub Pages
 // with no server setup and can be bookmarked and shared.
 
 import { h, mount, arrangeTiles } from "./ui.js";
 import { icon } from "./icons.js";
 import { homePage, childPage, govPage, learnPage, infoPage, aboutPage, reviewsPage, TOPICS } from "./views/home.js";
 import { createEventPage } from "./views/create-event.js";
-import { clinicsPage, schoolsPage } from "./views/rated.js";
-import { eventPage } from "./views/events.js";
 import { placesMapPage } from "./views/places-map.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
@@ -19,12 +17,9 @@ import { chipRow } from "./ui.js";
 
 // ---- Tabs along the top (same items and order as the app's sidebar) ----
 const NAV = [
-	{ label: "仕事", href: "#/career", icon: "work" },
 	{ label: "行政", href: "#/gov", icon: "government", children: [{ label: "福祉", href: "#/gov/Welfare", icon: "welfare" }] },
 	{ label: "子育て", href: "#/child", icon: "family" },
-	{ label: "学校", href: "#/school", icon: "school" },
-	{ label: "イベント", href: "#/events", icon: "event" },
-	{ label: "医療", href: "#/medicine", icon: "medical" },
+	{ label: "地図", href: "#/map", icon: "map" }, // 医療・学校・イベント・仕事 together
 	{ label: "ニュース", href: "#/news", icon: "news" },
 	{ sep: true },
 	{ label: "困っている", href: "#/trouble", icon: "help" },
@@ -32,20 +27,27 @@ const NAV = [
 // ManoLink (#/about) is the round button in the lower right corner (index.html), not a tab.
 
 // ---- Routes: [pattern, title, render(params, query)] ----
+/** #/medicine, #/school, #/events, #/career → #/map with that kind (keeping ?category= and ?select=). */
+function redirectToMap(page, q) {
+	const type = { medicine: "clinic", school: "school", events: "event", career: "career" }[page];
+	const params = new URLSearchParams({ type });
+	for (const k of ["category", "select"]) if (q.get(k)) params.set(k, q.get(k));
+	location.replace(`#/map?${params}`); // replaces the old address in the history, so 戻る skips it
+	return h("p", { class: "empty" }, "地図へ移動しています…");
+}
+
 const ROUTES = [
 	[/^$/, "何をしたいですか？", () => homePage()],
-	[/^career$/, "仕事", (_, q) => eventPage("career", null, q.get("select"))],
-	[/^events$/, "イベント", (_, q) => eventPage("events", q.get("category"), q.get("select"))],
+	// The old 医療 / 学校 / イベント / 仕事 pages are now part of 地図: their addresses lead there.
+	[/^(medicine|school|events|career)$/, null, (m, q) => redirectToMap(m[1], q)],
 	[/^search$/, null, (_, q) => searchPage(q.get("q"))],
 	[/^events\/new$/, "イベントを作る", () => createEventPage()],
 	[/^reviews$/, "口コミ・評価", () => reviewsPage()],
-	[/^map$/, "地図で探す", (_, q) => placesMapPage(q.get("type"), q.get("select"))],
+	[/^map$/, "地図", (_, q) => placesMapPage({ type: q.get("type"), category: q.get("category"), select: q.get("select") })],
 	[/^gov$/, "行政", () => govPage()],
 	[/^child$/, "子育て", () => childPage()],
 	[/^learn$/, "学び", () => learnPage()],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],
-	[/^school$/, "学校", () => schoolsPage()],
-	[/^medicine$/, "医療", () => clinicsPage()],
 	[/^news$/, "ニュース", () => newsPage()],
 	[/^trouble$/, "困っている", (_, q) => forumListPage(q.get("q"))],
 	[/^trouble\/ask$/, "質問する", () => askPage()],
