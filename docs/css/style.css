@@ -571,3 +571,19 @@ rt { font-size: var(--rt-size, .5em); } /* set by the 大きさ slider (js/furig
 	.map-layout .map-side { grid-column: 1; grid-row: 1; min-width: 0; }
 	.map-layout .map.tall { height: calc(100vh - var(--header-h, 100px) - 60px); min-height: 360px; margin-top: 8px; }
 }
+
+/* 地図: the four rows (医療・学校・イベント・仕事) side by side, two by two (stacked on phones). Each row is a header
+   (checkbox, name, count, ▼, and a summary of its filters); an open row's filters show below the rows, full width. */
+.kind-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.kind-head label { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+.kind-head .kind-toggle { margin-left: 0; }
+.kind-head .kind-summary { grid-column: 2 / 4; padding-left: 0 !important; }
+.kind-head .kind-summary:empty { display: none; }
+.kind-row.open { border-color: var(--accent-line); }
+@media (min-width: 600px) { .kind-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } }
+.kind-panels { display: grid; gap: 6px; margin: 6px 10px 0; }
+.kind-panels .kind-panel { border: 1px solid var(--accent-line); border-radius: 8px; background: var(--subtle-bg); padding: 4px 14px 12px; }
+.kind-panel-title { display: flex; align-items: center; gap: 8px; font-weight: bold; padding: 6px 0 2px; border-bottom: 1px solid var(--surface-border); }
+.kind-panel-close { margin-left: auto; background: none; border: 0; color: var(--text-2); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.kind-panel-close:hover { background: var(--chip-off-bg); }
+.kind-head .kind-count { flex-basis: 100%; padding-left: 22px; line-height: 1.3; } /* under the name in every row, so the four are the same height */

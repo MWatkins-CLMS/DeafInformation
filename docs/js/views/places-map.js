@@ -144,7 +144,10 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			return [h("h4", {}, h("label", { for: id }, `${title}：`, name)),
 				h("div", { class: "level-box star-slider" }, input, h("div", { class: "size-stops" }, marks))];
 		};
-		const panel = h("div", { class: "kind-panel", id: panelId },
+		// The row's filters, shown below the rows (full width) while the row is open
+		const panel = h("section", { class: "kind-panel", id: panelId, "aria-label": `${k.label}の絞り込み` },
+			h("div", { class: "kind-panel-title" }, h("i", { class: "kind-dot", style: `background:${k.color}` }), `${k.label}の絞り込み`,
+				h("button", { class: "kind-panel-close", type: "button", "aria-label": `${k.label}の絞り込みを閉じる`, onclick: () => { f.open = false; refreshRow(); toggle.focus(); } }, "✕")),
 			k.rated ? [
 				group("都道府県（複数選択できます）", [...new Set(places.filter((p) => p.kind === key).map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v })),
 					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v))),
@@ -161,8 +164,9 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			h("div", { class: "kind-head" },
 				check,
 				h("label", { for: `kind-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), k.label, count),
-				summary, toggle),
-			panel);
+				toggle,
+				summary));
+		el.panel = panel;
 		function refreshRow() {
 			check.checked = f.on;
 			panel.hidden = !f.open;
@@ -170,6 +174,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			toggle.setAttribute("aria-expanded", String(f.open));
 			toggle.setAttribute("aria-label", `${k.label}の絞り込みを${f.open ? "閉じる" : "開く"}`);
 			el.classList.toggle("off", !f.on);
+			el.classList.toggle("open", f.open);
 			summary.textContent = subSummary(key);
 		}
 		el.refresh = refreshRow;
@@ -349,6 +354,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			h("div", { class: "map-filters", role: "search", "aria-label": "地図の絞り込み" },
 				h("div", { class: "list-filter-keyword" }, keyword),
 				h("div", { class: "kind-rows" }, Object.values(rowEls)),
+				h("div", { class: "kind-panels" }, Object.values(rowEls).map((r) => r.panel)),
 				countEl),
 			list));
 
