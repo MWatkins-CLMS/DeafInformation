@@ -48,7 +48,8 @@ export function homePage() {
 		heroBanner({ id: "hero-title", logo: true, title: "マノリンク", lead: "ろう者・難聴者のための情報サイト",
 			sub: "行政・子育て・仕事・イベント・医療の情報と、困りごとの相談。", searchId: "hero-search" }),
 		categoryGrid([
-			["子育て・教育", "#/child", "family"], ["福祉・医療", "#/medicine", "medical"], ["仕事・キャリア", "#/career", "work"],
+			["子育て・教育", "#/child", "family"], ["福祉", "#/welfare", "welfare"], ["医療", "#/map?type=clinic", "medical"],
+			["仕事・キャリア", "#/career", "work"],
 			["イベント・体験", "#/events", "event"], ["学び", "#/learn", "book"], ["ニュース", "#/news", "news"],
 		], ["何を知りたいですか？", "近いカテゴリーを1つ選んでください"]),
 		splitRow({
