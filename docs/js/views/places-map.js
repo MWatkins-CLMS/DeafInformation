@@ -30,7 +30,7 @@ const SELECTED = { radius: 12, color: "#1F3A5F", weight: 3, fillColor: "#29FE92"
 const KINDS = {
 	clinic: { label: "医療", pin: "病院", color: "#C62828", rated: true, ratingLabel: "" },
 	school: { label: "学校", pin: "学校", color: "#6A3FC1", rated: true, ratingLabel: "生徒の評価" },
-	event: { label: "イベント", pin: "イベント", color: "#1F3A5F", categories: DATA.eventCategories },
+	event: { label: "イベント", pin: "イベント", color: "#2F6BC8", categories: DATA.eventCategories },
 	career: { label: "仕事", pin: "仕事のイベント", color: "#C76A00", categories: DATA.careerCategories },
 };
 
@@ -107,10 +107,11 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	function kindRow(key, k) {
 		const f = sub[key];
 		const panelId = `subfilters-${key}`;
-		const check = h("input", {
-			type: "checkbox", id: `kind-${key}`,
-			onchange: () => { f.on = check.checked; f.open = f.on; refreshRow(); apply(); },
-		});
+		// The colour circle and name switch this kind on and off (filled circle: shown; empty ring: hidden)
+		const check = h("button", {
+			type: "button", class: "kind-switch", id: `kind-${key}`, style: `--dot:${k.color}`,
+			onclick: () => { f.on = !f.on; f.open = f.on; refreshRow(); apply(); },
+		}, h("i", { class: "kind-dot", "aria-hidden": "true" }), k.label);
 		const summary = h("span", { class: "kind-summary" });
 		const toggle = h("button", {
 			class: "kind-toggle", type: "button", "aria-controls": panelId, "aria-label": `${k.label}の絞り込みを開く`,
@@ -162,12 +163,12 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		const el = h("div", { class: "kind-row" },
 			h("div", { class: "kind-head" },
 				check,
-				h("label", { for: `kind-${key}` }, h("i", { class: "kind-dot", style: `background:${k.color}` }), k.label),
 				toggle,
 				summary));
 		el.panel = panel;
 		function refreshRow() {
-			check.checked = f.on;
+			check.setAttribute("aria-pressed", String(f.on));
+			check.title = f.on ? `${k.label}を地図と一覧から外す` : `${k.label}を地図と一覧に表示する`;
 			panel.hidden = !f.open;
 			toggle.textContent = f.open ? "▲" : "▼";
 			toggle.setAttribute("aria-expanded", String(f.open));
