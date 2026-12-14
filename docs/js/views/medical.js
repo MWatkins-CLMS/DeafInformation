@@ -8,7 +8,7 @@ import { categoryGrid } from "./layout.js";
 import { fold } from "./search.js";
 import { MEDICAL_GROUPS, MEDICAL_WORDS } from "../medical-words.js";
 import { medicalPicture } from "../medical-pictures.js";
-import { signSlot } from "./sign.js";
+import { signSlot, signBackground } from "./sign.js";
 
 const groupOf = (key) => MEDICAL_GROUPS.find((g) => g.key === key);
 
@@ -85,14 +85,13 @@ export function medicalPage() {
 	}
 
 	return h("div", { "data-title": "医療" },
-		h("section", { class: "hero", "aria-labelledby": "medical-hero-title" },
+		signBackground(h("section", { class: "hero", "aria-labelledby": "medical-hero-title" },
 			h("div", { class: "hero-text" },
 				h("span", { class: "hero-logo hero-icon" }, icon("medical")),
 				h("p", { id: "medical-hero-title", class: "hero-title long" }, "病院・薬局で使う言葉を調べる・学ぶ"),
 				h("p", { class: "hero-sub" }, "わからない言葉を調べたり、伝えたいことをまとめて、大きく表示して見せたりできます。")),
-			signSlot("page:#/medical", "医療"),
 			h("form", { class: "search-bar large", role: "search", onsubmit: (e) => { e.preventDefault(); find(); results.scrollIntoView({ behavior: "smooth", block: "start" }); } },
-				icon("search"), input, h("button", { class: "btn primary", type: "submit" }, "検索"))),
+				icon("search"), input, h("button", { class: "btn primary", type: "submit" }, "検索"))), "page:#/medical"),
 		results,
 		categoryGrid(MEDICAL_GROUPS.map((g) => [g.label, `#/medical/${g.key}`, g.icon]), ["言葉を種類から選んでください"]),
 		h("div", { class: "section med-bottom" },

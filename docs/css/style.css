@@ -672,3 +672,23 @@ video.sign-slot, img.sign-slot { object-fit: contain; }
 .topic-row { display: block; color: inherit; text-decoration: none; }
 .topic-row h3 { margin: 2px 0; }
 .topic-excerpt { margin: 2px 0; color: var(--text-2); }
+
+/* 手話 backgrounds (views/sign.js signBackground): a GIF or video behind a button or banner, with a dark layer */
+.has-sign-bg { position: relative; overflow: hidden; isolation: isolate; color: #fff; }
+.has-sign-bg > .sign-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; border-radius: inherit; }
+.has-sign-bg > .sign-bg-shade { position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .5); border-radius: inherit; pointer-events: none; }
+.btn.has-sign-bg, .tiles .btn.has-sign-bg { background: #1F3A5F; color: #fff; }
+.btn.has-sign-bg .icon { color: #fff; }
+.btn.category.has-sign-bg:hover > .sign-bg-shade { background: rgba(0, 0, 0, .35); }
+.community-hero { grid-template-columns: 1fr; }
+/* Empty background: a small hand in the corner; hovering the button or banner shows the name to list it under */
+.sign-bg-empty { position: relative; }
+.sign-bg-key {
+	position: absolute; top: 5px; right: 5px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 10px);
+	padding: 1px 5px; border-radius: 6px; font-size: 11px; font-weight: normal; line-height: 1.4; opacity: .45; pointer-events: none;
+	background: rgba(0, 0, 0, .25); color: #fff;
+}
+.sign-bg-key .icon { width: 14px; height: 14px; flex: 0 0 auto; }
+.sign-bg-key > span { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sign-bg-empty:hover > .sign-bg-key, .sign-bg-empty:focus-visible > .sign-bg-key { opacity: 1; }
+.sign-bg-empty:hover > .sign-bg-key > span, .sign-bg-empty:focus-visible > .sign-bg-key > span { display: inline; }

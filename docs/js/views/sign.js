@@ -40,3 +40,30 @@ export function signSlot(key, label = "", size = "wide") {
 export function pageSignSlot(path, title) {
 	return h("div", { class: "page-sign" }, signSlot(`page:#/${path}`, title));
 }
+
+/**
+ * A sign-language GIF or video as the background of a button or banner (instead of a space inside it).
+ * The file is listed under key in sign-media.js. Without one, el keeps its normal background; while
+ * SHOW_EMPTY_SIGN_SPACES is on, hovering el shows the name to list it under. A dark layer keeps the text readable.
+ */
+export function signBackground(el, key) {
+	el.dataset.signKey = key;
+	const media = SIGN_MEDIA[key];
+	if (!media || !(media.video || media.image)) {
+		// A small hand in the corner, showing the name on hover (hidden from screen readers, so the button's
+		// own text stays its name)
+		if (SHOW_EMPTY_SIGN_SPACES) {
+			el.classList.add("sign-bg-empty");
+			el.append(h("span", { class: "sign-bg-key", "aria-hidden": "true", "data-no-furigana": "" }, icon("sign"), h("span", {}, key)));
+		}
+		return el;
+	}
+	el.classList.add("has-sign-bg");
+	const still = reduceMotion() && media.still; // a still picture for people who turn off animations
+	const bg = media.video && !still
+		? h("video", { class: "sign-bg", src: media.video, poster: media.poster, muted: true, loop: true, playsinline: true, autoplay: !reduceMotion(), preload: "metadata", "aria-hidden": "true" })
+		: h("img", { class: "sign-bg", src: still || media.image || media.poster, alt: "", "aria-hidden": "true" });
+	if (bg.tagName === "VIDEO") bg.muted = true;
+	el.prepend(bg, h("span", { class: "sign-bg-shade", "aria-hidden": "true" }));
+	return el;
+}

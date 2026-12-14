@@ -8,7 +8,7 @@
 
 import { h, mount, statusBanner, chipRow, timeAgo } from "../ui.js";
 import { forum, savedNickname, ApiError } from "../api.js";
-import { signSlot } from "./sign.js";
+import { signSlot, signBackground } from "./sign.js";
 
 const BOARD = "community";
 export const COMMUNITY_CATEGORIES = [
@@ -56,13 +56,12 @@ export function communityPage(initialSearch) {
 
 	load();
 	return h("div", { "data-title": "コミュニティ" },
-		h("section", { class: "community-hero", "aria-labelledby": "community-title" },
+		signBackground(h("section", { class: "community-hero", "aria-labelledby": "community-title" },
 			h("div", { class: "community-hero-text" },
 				h("h2", { id: "community-title" }, "コミュニティ"),
 				h("p", {}, "ろう文化のこと、これからの予想、こうなったらいいなという提案。意見や話題を、みんなで話し合いましょう。"),
 				h("p", { class: "small" }, "困りごとの相談は「困っている」、イベントは「地図」へ。"),
-				h("a", { class: "btn join", href: "#/community/new" }, "＋ 話題を投稿する")),
-			signSlot("page:#/community", "コミュニティ")),
+				h("a", { class: "btn join", href: "#/community/new" }, "＋ 話題を投稿する"))), "page:#/community"),
 		h("div", { class: "section" }, searchForm,
 			h("h4", { style: "margin:10px 0 2px" }, "カテゴリー"), catChips.el, sortChips.el, status),
 		list);
