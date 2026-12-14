@@ -108,16 +108,16 @@ export function searchPage(query) {
 		...DATA.events.map((e) => ({ ...e, page: "event", kind: "イベント" })),
 		...DATA.careerEvents.map((e) => ({ ...e, page: "career", kind: "仕事" })),
 	].filter((e) => match(e.title, e.organizer, e.venue, e.prefecture, e.address, e.kind, e.hasInterpreter ? "手話通訳" : "", ...e.categories.map((c) => catLabel[c])));
-	section("イベント・仕事", events, (e) => h("a", { class: "result", href: `#/map?type=${e.page}&select=${encodeURIComponent(e.id)}` },
+	section("イベント・仕事", events, (e) => h("a", { class: "result", href: `#/place/${encodeURIComponent(e.id)}` },
 		h("strong", {}, e.title),
 		h("span", { class: "small" }, `${jpDateTime(e.startsAt)}　${e.venue ? e.venue + "（" + e.prefecture + "）" : e.prefecture}`),
 		h("span", { class: "muted small" }, `${e.kind}　${e.organizer}`)));
 
 	// Clinics and schools
 	const clinics = DATA.clinics.filter((c) => match(c.name, c.doctor, c.location, "医療 病院"));
-	section("医療", clinics, (c) => h("a", { class: "result", href: `#/map?type=clinic&select=${encodeURIComponent(c.id)}` }, h("strong", {}, c.name), h("span", { class: "muted small" }, `${c.doctor}　${c.location}`)));
+	section("医療", clinics, (c) => h("a", { class: "result", href: `#/place/${encodeURIComponent(c.id)}` }, h("strong", {}, c.name), h("span", { class: "muted small" }, `${c.doctor}　${c.location}`)));
 	const schools = DATA.schools.filter((s) => match(s.name, s.teachers, s.prefecture, s.address, "学校"));
-	section("学校", schools, (s) => h("a", { class: "result", href: `#/map?type=school&select=${encodeURIComponent(s.id)}` }, h("strong", {}, s.name), h("span", { class: "muted small" }, `${s.teachers}　${s.prefecture}${s.address ?? ""}`)));
+	section("学校", schools, (s) => h("a", { class: "result", href: `#/place/${encodeURIComponent(s.id)}` }, h("strong", {}, s.name), h("span", { class: "muted small" }, `${s.teachers}　${s.prefecture}${s.address ?? ""}`)));
 
 	const total = sections.reduce((n, s) => n + s.items.length, 0);
 	page.append(h("p", { class: "section result-count", "aria-live": "polite" }, total ? `「${q}」に関係する情報が ${total}件 見つかりました。` : `「${q}」に関係する情報は見つかりませんでした。ことばを変えて探してみてください。`));

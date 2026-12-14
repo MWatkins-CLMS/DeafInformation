@@ -3,6 +3,8 @@
 import { h, mount, statusBanner, chipRow, timeAgo } from "../ui.js";
 import { forum, savedNickname, ApiError } from "../api.js";
 import { DATA } from "../data.js";
+import { saveButton } from "./place.js";
+import { markSeen } from "../saved.js";
 
 const CATS = DATA.forumCategories;
 const catLabel = (key) => CATS.find((c) => c.key === key)?.label ?? "その他";
@@ -85,6 +87,7 @@ export function questionPage(id) {
 
 	function draw({ question: q, answers }) {
 		if (q.board === "community") { location.replace(`#/community/t/${q.id}`); return; } // a コミュニティ post
+		markSeen("trouble", q.id, answers.length);
 		const nick = h("input", { value: savedNickname.get(), maxlength: 30, placeholder: "ニックネーム", "aria-label": "ニックネーム" });
 		const text = h("textarea", { maxlength: 5000, placeholder: "回答を書く", "aria-label": "回答" });
 		const formStatus = statusBanner();
@@ -95,6 +98,7 @@ export function questionPage(id) {
 				h("span", { class: "accent small" }, catLabel(q.category)), q.acceptedAnswerId ? h("span", { class: "badge green" }, "解決済み") : null),
 			h("h2", { style: "margin:4px 0;font-size:var(--fs-large)" }, q.title),
 			h("div", { class: "muted small" }, meta(q)),
+			saveButton({ kind: "trouble", id: q.id, title: q.title, href: `#/trouble/q/${q.id}`, sub: catLabel(q.category), seen: answers.length }),
 			h("p", { class: "prewrap" }, q.body),
 			actions("question", q, q.mine ? [h("button", {
 				class: "chip", type: "button",

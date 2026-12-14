@@ -169,7 +169,7 @@ export function prefecturePage(slug) {
 			section(`${p.name}の病院・学校・イベント（このサイトに登録されているもの）`,
 				here.length
 					? h("ul", { class: "pref-here" }, here.map(([kind, name, sub, id]) => h("li", {},
-						h("span", { class: "kind-tag" }, kind), " ", h("a", { href: `#/map?select=${encodeURIComponent(id)}` }, name), h("span", { class: "small muted" }, `　${sub}`))))
+						h("span", { class: "kind-tag" }, kind), " ", h("a", { href: `#/place/${encodeURIComponent(id)}` }, name), h("span", { class: "small muted" }, `　${sub}`))))
 					: h("p", { class: "muted" }, "まだ登録されていません。"),
 				h("a", { class: "btn outline", href: "#/map" }, "地図で探す")),
 

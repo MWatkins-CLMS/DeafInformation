@@ -692,3 +692,73 @@ video.sign-slot, img.sign-slot { object-fit: contain; }
 .sign-bg-key > span { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sign-bg-empty:hover > .sign-bg-key, .sign-bg-empty:focus-visible > .sign-bg-key { opacity: 1; }
 .sign-bg-empty:hover > .sign-bg-key > span, .sign-bg-empty:focus-visible > .sign-bg-key > span { display: inline; }
+
+/* ---- Place profile pages (#/place/<id>) and 口コミ (views/place.js) ---- */
+.place-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; align-items: start; }
+.place-top > .card { margin: 0; }
+@media (max-width: 760px) { .place-top { grid-template-columns: 1fr; } }
+.place-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.place-info dl { margin: 0; }
+.place-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; padding: 4px 0; border-top: 1px solid var(--divider); }
+.place-row dt { font-weight: bold; color: var(--text-2); }
+.place-row dd { margin: 0; }
+.quick-rating { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--divider); }
+.review-summary h2 { margin: 0 0 6px; font-size: 18px; }
+.big-score { display: flex; align-items: baseline; gap: 10px; }
+.big-num { font-size: 40px; font-weight: bold; line-height: 1; }
+.stars-text, .review-stars { color: #E0A100; letter-spacing: 1px; font-size: 20px; }
+.score-bars { list-style: none; margin: 6px 0 0; padding: 0; }
+.score-bars li { display: grid; grid-template-columns: 9em 1fr 2.5em; gap: 8px; align-items: center; padding: 3px 0; }
+.score-bar { height: 10px; border-radius: 5px; background: var(--divider); overflow: hidden; }
+.score-bar > i { display: block; height: 100%; background: var(--brand-blue, #2F6BC8); border-radius: 5px; }
+.score-num { text-align: right; font-weight: bold; }
+.review-notice { margin: 14px 0; }
+.review-notice p { margin: 4px 0 0; }
+.review-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.review-head h2 { margin: 0; }
+.card.review { margin: 10px 0; }
+.review-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.review-label { font-size: 12px; border: 1px solid var(--surface-border); border-radius: 10px; padding: 0 8px; color: var(--text-muted); }
+.review-scores { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 6px 0; color: var(--text-2); }
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+@media (max-width: 600px) { .pros-cons { grid-template-columns: 1fr; } }
+.pros-cons section { border-radius: 6px; padding: 8px 10px; border-left: 4px solid; background: var(--subtle-bg); }
+.pros-cons h3 { margin: 0 0 4px; font-size: 15px; }
+.pros-cons p { margin: 0; }
+.pros { border-color: #2E8B57 !important; }
+.cons { border-color: #D2691E !important; }
+.pros h3, .pros-label { color: #2E8B57; }
+.cons h3, .cons-label { color: #C0561A; }
+[data-theme="dark"] .pros h3, [data-theme="dark"] .pros-label { color: #6FD39A; }
+[data-theme="dark"] .cons h3, [data-theme="dark"] .cons-label { color: #F0A060; }
+.card.review .actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.profile-link { display: inline-block; margin-top: 8px; }
+
+/* 口コミを書く */
+.review-form h2 { font-size: 18px; margin: 18px 0 6px; }
+.review-form .req { font-size: 12px; font-weight: bold; color: #fff; background: #C62828; border-radius: 3px; padding: 0 6px; margin-left: 8px; vertical-align: middle; }
+.review-form .field { display: flex; flex-direction: column; gap: 4px; margin: 14px 0; }
+.review-form .field-label { font-weight: bold; }
+.review-form textarea, .review-form input[type="month"], .review-form input:not([type]) { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid var(--surface-border); background: var(--surface-bg); color: var(--text); max-width: 100%; }
+.review-form .counter.short { color: #C0561A; }
+.score-row { border: 1px solid var(--surface-border); border-radius: 6px; margin: 8px 0; padding: 6px 10px; }
+.score-row legend { font-weight: bold; padding: 0 4px; }
+.score-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.score-opt { display: inline-flex; align-items: center; gap: 4px; }
+.rules { border: 2px solid var(--brand-blue, #2F6BC8); border-radius: 8px; padding: 8px 12px; margin: 16px 0; }
+.rules legend { font-weight: bold; padding: 0 4px; }
+.rules .check { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.rules .check input { margin-top: 5px; flex: 0 0 auto; }
+.review-form .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ☆ 保存 and 保存したもの */
+.save-btn[aria-pressed="true"] { color: #B07800; border-color: #E0A100; }
+.saved-link { position: relative; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.news-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #C62828; color: #fff; font-size: 12px; font-weight: bold; line-height: 18px; text-align: center; padding: 0 4px; }
+.saved-group h2 { font-size: 18px; margin: 18px 0 4px; }
+.saved-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; }
+.saved-item.has-news { border-left: 4px solid #C62828; }
+.saved-title { font-weight: bold; }
+.saved-news { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.news-badge { font-size: 13px; font-weight: bold; color: #fff; background: #C62828; border-radius: 10px; padding: 0 8px; }
+.news-badge.soon { background: #2F6BC8; }

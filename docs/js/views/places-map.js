@@ -19,6 +19,7 @@ import { tapStar, loadRatings } from "./rated.js";
 import { prefectureOf, passesRating } from "./filters.js";
 import { fold } from "./search.js";
 import { loadLeaflet } from "../leaflet.js";
+import { placeHref } from "./place.js";
 
 const MINE_OPTIONS = [{ key: "all", label: "すべて" }, { key: "rated", label: "評価したもの" }, { key: "unrated", label: "まだ評価していないもの" }];
 const SORT_OPTIONS = [{ key: "default", label: "標準" }, { key: "average", label: "評価が高い順" }, { key: "count", label: "評価の多い順" }];
@@ -244,21 +245,25 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	function ratedCard(p) {
 		const c = p.item, s = summaries[p.id], k = KINDS[p.kind];
 		const lines = p.kind === "clinic"
-			? [h("h3", {}, c.name), h("div", { style: "font-style:italic" }, c.doctor), h("div", {}, c.location, where(p))]
-			: [h("h3", {}, c.name), h("div", { style: "font-style:italic" }, c.teachers), h("div", {}, c.prefecture + (c.address || ""), where(p))];
+			? [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name)), h("div", { style: "font-style:italic" }, c.doctor), h("div", {}, c.location, where(p))]
+			: [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name)), h("div", { style: "font-style:italic" }, c.teachers), h("div", {}, c.prefecture + (c.address || ""), where(p))];
 		return h("article", cardAttrs(p),
 			lines,
 			h("div", { class: "rating-line" }, k.ratingLabel, k.ratingLabel ? "　" : "", averageText(s?.average ?? 0, s?.count ?? 0)),
 			h("div", { class: "small" }, "あなたの評価"),
-			starButtons(s?.myRating ?? 0, (star) => tapStar(c, star, summaries, status, apply)));
+			starButtons(s?.myRating ?? 0, (star) => tapStar(c, star, summaries, status, apply)),
+			profileLink(p));
 	}
+
+	/** 詳しく・口コミ → the place's profile page */
+	const profileLink = (p) => h("a", { class: "chip-link profile-link", href: placeHref(p.id) }, "詳しく・口コミを見る →");
 
 	/** イベント / 仕事 card (as on the old イベント and 仕事 pages). */
 	function eventCard(p) {
 		const e = p.item, s = summaries[p.id];
 		const place = e.venue ? `${e.venue}（${e.prefecture}${e.address ?? ""}）` : `${e.prefecture}${e.address ?? ""}`;
 		return h("article", cardAttrs(p),
-			h("h3", {}, e.title),
+			h("h3", {}, h("a", { href: placeHref(p.id) }, e.title)),
 			h("div", { class: "types" }, e.categories.map((c) => catLabel[c]).filter(Boolean).join("・")),
 			e.hasInterpreter ? h("span", { class: "badge green" }, "手話通訳あり") : null,
 			h("div", { class: "date" }, jpDateTime(e.startsAt)),
@@ -270,7 +275,8 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			e.mine && currentUser() ? h("button", { class: "chip", type: "button", style: "margin-top:6px", onclick: () => removeEvent(p) }, "このイベントを削除") : null,
 			h("div", { class: "rating-line" }, "ろう者にやさしい度　", averageText(s?.average ?? 0, s?.count ?? 0)),
 			h("div", { class: "small" }, "あなたの評価"),
-			starButtons(s?.myRating ?? 0, (star) => tapStar(e, star, summaries, status, apply)));
+			starButtons(s?.myRating ?? 0, (star) => tapStar(e, star, summaries, status, apply)),
+			profileLink(p));
 	}
 
 	async function removeEvent(p) {

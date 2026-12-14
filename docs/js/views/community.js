@@ -9,6 +9,8 @@
 import { h, mount, statusBanner, chipRow, timeAgo } from "../ui.js";
 import { forum, savedNickname, ApiError } from "../api.js";
 import { signSlot, signBackground } from "./sign.js";
+import { saveButton } from "./place.js";
+import { markSeen } from "../saved.js";
 
 const BOARD = "community";
 export const COMMUNITY_CATEGORIES = [
@@ -136,6 +138,7 @@ export function communityTopicPage(id) {
 
 	function draw({ question: t, answers: comments }) {
 		document.title = `${t.title} | マノリンク`;
+		markSeen("community", t.id, comments.length);
 		const nick = h("input", { value: savedNickname.get(), maxlength: 30, placeholder: "ニックネーム", "aria-label": "ニックネーム" });
 		const text = h("textarea", { maxlength: 5000, placeholder: "あなたの考えを書く", "aria-label": "コメント" });
 		const formStatus = statusBanner();
@@ -145,6 +148,7 @@ export function communityTopicPage(id) {
 			h("div", { style: "margin-top:6px" }, h("span", { class: "accent small" }, catLabel(t.category))),
 			h("h2", { style: "margin:4px 0;font-size:var(--fs-large)" }, t.title),
 			h("div", { class: "muted small" }, meta(t)),
+			saveButton({ kind: "community", id: t.id, title: t.title, href: `#/community/t/${t.id}`, sub: catLabel(t.category), seen: comments.length }),
 			h("p", { class: "prewrap" }, t.body),
 			actions("question", t, t.mine ? [h("button", {
 				class: "chip", type: "button",

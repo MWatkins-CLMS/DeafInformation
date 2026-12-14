@@ -2,7 +2,7 @@
  * DeafInformation API — a Cloudflare Worker backed by a D1 database.
  * Serves star ratings (below), the 困っている forum (/forum/..., see forum.ts)
  * official announcements for the ニュース page (/news, see news.ts), website accounts (/auth/..., see auth.ts)
- * and events posted by signed-in users (/events, see events.ts).
+ * events posted by signed-in users (/events, see events.ts) and written reviews of places (/reviews, see reviews.ts).
  * When a request carries a signed-in account token, ratings and forum requests act as that account.
  *
  * Each device (identified by an anonymous random ID the app generates) can give
@@ -20,6 +20,7 @@ import { handleForum } from "./forum";
 import { handleNews } from "./news";
 import { handleAuth, resolveOwner } from "./auth";
 import { handleEvents } from "./events";
+import { handleReviews } from "./reviews";
 import { type Env, DEVICE_ID, error, json } from "./http";
 
 interface Summary {
@@ -82,7 +83,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 		}
 
 		// Ratings and forum: if signed in, act as the account (deviceId is replaced with the account's ID).
-		if (parts[0] === "forum" || parts[0] === "ratings" || parts[0] === "events") {
+		if (parts[0] === "forum" || parts[0] === "ratings" || parts[0] === "events" || parts[0] === "reviews") {
 			let resolved: Request | Response;
 			try {
 				resolved = await resolveOwner(request, env, url);
@@ -100,6 +101,15 @@ async function route(request: Request, env: Env): Promise<Response> {
 				return await handleEvents(request, env, parts, url);
 			} catch (e) {
 				console.error("events error", e);
+				return error(500, "Internal error");
+			}
+		}
+
+		if (parts[0] === "reviews") {
+			try {
+				return await handleReviews(request, env, parts, url);
+			} catch (e) {
+				console.error("reviews error", e);
 				return error(500, "Internal error");
 			}
 		}

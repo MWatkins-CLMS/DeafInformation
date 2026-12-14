@@ -13,6 +13,8 @@ import { lifePage, lifeEventPage } from "./views/life.js";
 import { policyPage } from "./views/policies.js";
 import { communityPage, communityNewPage, communityTopicPage } from "./views/community.js";
 import { pageSignSlot } from "./views/sign.js";
+import { placePage, reviewFormPage, savedPage } from "./views/place.js";
+import { refreshCounts, newsCount } from "./saved.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
@@ -61,6 +63,9 @@ const ROUTES = [
 	[/^trouble\/ask$/, "質問する", () => askPage()],
 	[/^trouble\/q\/(\d+)$/, "質問", (m) => questionPage(Number(m[1]))],
 	[/^about$/, "ManoLink", () => aboutPage()],
+	[/^place\/([a-z0-9-]+)$/, null, (m) => placePage(m[1])],
+	[/^place\/([a-z0-9-]+)\/review$/, null, (m) => reviewFormPage(m[1])],
+	[/^saved$/, "保存したもの", () => savedPage()],
 	[/^login$/, "ログイン", () => loginPage()],
 	[/^signup$/, "新規登録", () => signupPage()],
 	[/^account$/, "アカウント", () => accountPage()],
@@ -121,7 +126,7 @@ document.getElementById("nav").addEventListener("scroll", closeMenus, { passive:
 document.addEventListener("click", (e) => { if (!e.target.closest(".tab-group")) closeMenus(); });
 
 function highlightNav(path) {
-	for (const a of document.querySelectorAll(".account-buttons a, .manolink-button")) {
+	for (const a of document.querySelectorAll(".account-buttons a, .manolink-button, #saved-link")) {
 		if (a.getAttribute("href") === "#/" + path) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 	}
 	// Tabs: "page" on the tab of this exact page; "true" on the tab whose section this page is in (行政 on 福祉).
@@ -158,7 +163,7 @@ async function render() {
 	document.title = `${titleEl.textContent} | マノリンク`;
 	const hasHero = !!el.querySelector(".hero, .community-hero");
 	// 手話: a space for a sign-language video at the top of each page (pages with a hero banner have it there)
-	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show)/;
+	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show|place\/|saved)/;
 	mount(view, el);
 	if (!hasHero && !NO_PAGE_SIGN.test(path)) {
 		const slot = pageSignSlot(path, titleEl.textContent);
@@ -289,8 +294,20 @@ new ResizeObserver(([entry]) => {
 new ResizeObserver(([e]) => document.documentElement.style.setProperty("--header-h", `${Math.round(e.target.getBoundingClientRect().height)}px`))
 	.observe(document.querySelector(".site-header"));
 
+// ---- 保存 (top right): saved places and threads; the number is how many have something new ----
+const savedLink = document.getElementById("saved-link");
+async function refreshSavedBadge(force = false) {
+	let n = 0;
+	try { n = newsCount(await refreshCounts(force)); } catch { /* keep 0 */ }
+	mount(savedLink, "☆", h("span", { class: "label" }, "保存"), n ? h("span", { class: "news-count" }, String(n)) : null);
+	savedLink.setAttribute("aria-label", n ? `保存したもの（お知らせ${n}件）` : "保存したもの");
+}
+window.addEventListener("saved-changed", () => refreshSavedBadge());
+window.addEventListener("hashchange", () => refreshSavedBadge());
+
 buildNav();
 buildAccountButtons();
+refreshSavedBadge(true);
 auth.check();
 refreshThemeButton();
 window.addEventListener("hashchange", render);

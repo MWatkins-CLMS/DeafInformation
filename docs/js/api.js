@@ -44,6 +44,12 @@ const CODE_MESSAGES = {
 	bad_venue: "会場名は60文字までです。",
 	bad_address: "住所は100文字までです。",
 	too_many_events: "1日に登録できるイベントは10件までです。明日またお試しください。",
+	// 口コミ
+	bad_stars: "全体の評価（星）を選んでください。",
+	bad_scores: "項目ごとの評価を選び直してください。",
+	bad_pros: "「良かった点」を10文字以上、1000文字までで書いてください。",
+	bad_cons: "「気になった点」を10文字以上、1000文字までで書いてください。",
+	too_many_reviews: "1日に投稿できる口コミは10件までです。明日またお試しください。",
 };
 
 /** An API failure whose message is already written for the user (in Japanese). code is the server's error code, if any. */
@@ -174,4 +180,16 @@ export const news = { list: () => request("GET", "news") };
 export const savedNickname = {
 	get: () => currentUser()?.nickname || localStorage.getItem("forum-nickname") || "",
 	set: (v) => localStorage.setItem("forum-nickname", v.trim()),
+};
+
+// ---- Written reviews (口コミ) of places ----
+export const reviews = {
+	/** { summary: {count, average, scores: {key: {average, count}}}, reviews: [...] } */
+	list: (placeId) => request("GET", `reviews?placeId=${q(placeId)}&deviceId=${q(deviceId())}`),
+	/** { placeId: count } — for 保存したもの */
+	counts: (placeIds) => request("GET", `reviews/counts?placeIds=${placeIds.map(q).join(",")}`),
+	/** review: { nickname, stars, scores, pros, cons, visited } (signed in only) */
+	write: (placeId, review) => request("PUT", `reviews/${q(placeId)}`, review),
+	remove: (id) => request("DELETE", `reviews/${id}`),
+	report: (id, reason) => request("POST", `reviews/${id}/report`, { deviceId: deviceId(), reason }),
 };
