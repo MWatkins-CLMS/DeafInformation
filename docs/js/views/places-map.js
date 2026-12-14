@@ -99,7 +99,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	const keyword = h("input", {
 		class: "search", type: "search", autocomplete: "off",
 		placeholder: "名前・地域・先生・主催者で探す（例：歯科、大阪、手話カフェ）", "aria-label": "地図の場所をキーワードで絞り込む",
-		oninput: () => { words = fold(keyword.value).split(/\s+/).filter(Boolean); apply(); },
+		oninput: () => { words = fold(keyword.value).split(/\s+/).filter(Boolean); refreshAllRows(); apply(); },
 	});
 	const rowEls = {};
 	for (const [key, k] of Object.entries(KINDS)) rowEls[key] = kindRow(key, k);
@@ -118,9 +118,27 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			onclick: () => { f.open = !f.open; refreshRow(); },
 		}, "▼");
 		const chips = [];
-		const group = (title, options, isOn, onToggle) => {
+		/**
+		 * A row of chips. With spec(value) (the filter's name, e.g. "p:大阪府", or null for "no filter" options),
+		 * each selected chip gets a これだけ button: keep only that filter and remove all the others.
+		 */
+		const group = (title, options, isOn, onToggle, spec) => {
 			const row = chipRow(options, isOn, (v) => { onToggle(v); chips.forEach((c) => c.refresh()); refreshRow(); apply(); }, `${k.label}：${title}`);
 			chips.push(row);
+			if (spec) {
+				const buttons = [...row.el.children];
+				const extras = options.map((o, i) => {
+					if (!spec(o.key)) return null;
+					const b = h("button", {
+						class: "only-btn", type: "button",
+						title: `「${o.label}」だけを残して、ほかの絞り込みをすべて外す`, "aria-label": `「${o.label}」だけで絞り込む（ほかの条件をすべて外す）`,
+						onclick: () => keepOnly(key, spec(o.key)),
+					}, "これだけ");
+					buttons[i].after(b);
+					return b;
+				});
+				chips.push({ refresh: () => extras.forEach((b, i) => { if (b) b.hidden = !isOn(options[i].key) || !hasOtherFilters(key, spec(options[i].key)); }) });
+			}
 			return [h("h4", {}, title), row.el];
 		};
 		/** The minimum rating as a slider: すべて, ★1以上 … ★5, with marks under the stops (tapping one picks it). */
@@ -139,9 +157,13 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 				marks.forEach((m, i) => m.classList.toggle("on", i === v));
 			}
 			function setStars(v) { f.stars = v; show(); refreshRow(); apply(); }
-			chips.push({ refresh: show }); // so この条件をクリア resets it too
+			const only = h("button", {
+				class: "only-btn", type: "button", title: "この評価の条件だけを残して、ほかの絞り込みをすべて外す",
+				onclick: () => keepOnly(key, `s:${f.stars}`),
+			}, "これだけ");
+			chips.push({ refresh: show }, { refresh: () => { only.hidden = !f.stars || !hasOtherFilters(key, `s:${f.stars}`); } }); // so この条件をクリア resets it too
 			show();
-			return [h("h4", {}, h("label", { for: id }, `${title}：`, name)),
+			return [h("h4", {}, h("label", { for: id }, `${title}：`, name), " ", only),
 				h("div", { class: "level-box star-slider" }, input, h("div", { class: "size-stops" }, marks))];
 		};
 		// The row's filters, shown below the rows (full width) while the row is open
@@ -150,21 +172,28 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 				h("button", { class: "kind-panel-close", type: "button", "aria-label": `${k.label}の絞り込みを閉じる`, onclick: () => { f.open = false; refreshRow(); toggle.focus(); } }, "✕")),
 			k.rated ? [
 				group("都道府県（複数選択できます）", [...new Set(places.filter((p) => p.kind === key).map((p) => p.prefecture).filter(Boolean))].map((v) => ({ key: v, label: v })),
-					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v))),
+					(v) => f.pref.has(v), (v) => (f.pref.has(v) ? f.pref.delete(v) : f.pref.add(v)), (v) => `p:${v}`),
 				starSlider(k.ratingLabel || "評価"),
-				group("あなたの評価", MINE_OPTIONS, (v) => v === f.mine, (v) => { f.mine = v; }),
+				group("あなたの評価", MINE_OPTIONS, (v) => v === f.mine, (v) => { f.mine = v; }, (v) => (v === "all" ? null : `m:${v}`)),
 				group("並び順", SORT_OPTIONS, (v) => v === f.sort, (v) => { f.sort = v; }),
 			].flat() : [
 				starSlider("ろう者にやさしい度"),
-				group("イベントの種類（複数選択できます）", k.categories, (v) => f.cats.has(v), (v) => (f.cats.has(v) ? f.cats.delete(v) : f.cats.add(v))),
-				group("手話通訳", INTERP_OPTIONS, (v) => v === f.interp, (v) => { f.interp = v; }),
+				group("イベントの種類（複数選択できます）", k.categories, (v) => f.cats.has(v), (v) => (f.cats.has(v) ? f.cats.delete(v) : f.cats.add(v)), (v) => `c:${v}`),
+				group("手話通訳", INTERP_OPTIONS, (v) => v === f.interp, (v) => { f.interp = v; }, (v) => (v ? "i:true" : null)),
 			].flat(),
 			h("button", { class: "chip", type: "button", style: "margin-top:4px", onclick: () => { clearSub(key); chips.forEach((c) => c.refresh()); refreshRow(); apply(); } }, "この条件をクリア"));
+		// これだけ on the row: show only this kind, with no other filters
+		const onlyKind = h("button", {
+			class: "only-btn", type: "button",
+			title: `${k.label}だけを表示して、ほかの絞り込みをすべて外す`, "aria-label": `${k.label}だけを表示する（ほかの条件をすべて外す）`,
+			onclick: () => keepOnly(key, null),
+		}, "これだけ");
 		const el = h("div", { class: "kind-row" },
 			h("div", { class: "kind-head" },
 				check,
 				toggle,
-				summary));
+				summary,
+				onlyKind));
 		el.panel = panel;
 		function refreshRow() {
 			check.setAttribute("aria-pressed", String(f.on));
@@ -176,10 +205,59 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			el.classList.toggle("off", !f.on);
 			el.classList.toggle("open", f.open);
 			summary.textContent = subSummary(key);
+			onlyKind.hidden = !f.on || !hasOtherFilters(key, null);
 		}
 		el.refresh = refreshRow;
+		el.refreshChips = () => chips.forEach((c) => c.refresh());
 		refreshRow();
 		return el;
+	}
+
+	/** This kind's filters by name: "p:大阪府", "s:3", "m:rated", "c:social", "i:true" (not 並び順, which only orders). */
+	function specsOf(key) {
+		const f = sub[key];
+		return KINDS[key].rated
+			? [...[...f.pref].map((v) => `p:${v}`), f.stars ? `s:${f.stars}` : null, f.mine !== "all" ? `m:${f.mine}` : null].filter(Boolean)
+			: [...[...f.cats].map((v) => `c:${v}`), f.stars ? `s:${f.stars}` : null, f.interp ? "i:true" : null].filter(Boolean);
+	}
+
+	/** Whether anything besides keep (in this kind) narrows the list: so a これだけ button would change something. */
+	function hasOtherFilters(key, keep) {
+		return words.length > 0 || Object.entries(sub).some(([k, f]) => k !== key && f.on) || specsOf(key).some((s) => s !== keep);
+	}
+
+	/**
+	 * これだけ: removes every filter except one. The other kinds are switched off, the keyword is emptied and this kind's
+	 * other filters are cleared; then keep (a name from specsOf, or null for "just this kind") is put back.
+	 * The map then zooms to what is left, so the area shown doesn't hide any of it.
+	 */
+	function keepOnly(key, keep) {
+		for (const k of Object.keys(sub)) {
+			clearSub(k);
+			sub[k].on = k === key;
+			sub[k].open = k === key && !!keep;
+		}
+		keyword.value = "";
+		words = [];
+		if (keep) {
+			const f = sub[key], [type, value] = [keep.slice(0, 1), keep.slice(2)];
+			if (type === "p") f.pref.add(value);
+			else if (type === "c") f.cats.add(value);
+			else if (type === "s") f.stars = Number(value);
+			else if (type === "m") f.mine = value;
+			else if (type === "i") f.interp = true;
+		}
+		refreshAllRows();
+		const left = places.filter((p) => hasLoc(p) && passesSub(p));
+		if (map && left.length) {
+			map.fitBounds(L.latLngBounds(left.map((p) => [p.lat, p.lon])).pad(0.3), { maxZoom: 12 });
+			bounds = null; // list everything that is left until the map is moved again
+		}
+		apply();
+	}
+
+	function refreshAllRows() {
+		for (const r of Object.values(rowEls)) { r.refresh(); r.refreshChips(); }
 	}
 
 	function clearSub(key) {
@@ -209,6 +287,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	const list = h("div", {});
 
 	function apply() {
+		refreshAllRows(); // これだけ buttons show only where they would change something
 		const sections = [];
 		let total = 0, shown = 0;
 		for (const [key, k] of Object.entries(KINDS)) {

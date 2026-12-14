@@ -762,3 +762,17 @@ video.sign-slot, img.sign-slot { object-fit: contain; }
 .saved-news { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .news-badge { font-size: 13px; font-weight: bold; color: #fff; background: #C62828; border-radius: 10px; padding: 0 8px; }
 .news-badge.soon { background: #2F6BC8; }
+
+/* 地図: これだけ — keep only this filter (or only this kind) and remove all the others */
+.only-btn {
+	font: inherit; font-size: 12px; font-weight: bold; line-height: 1.4; cursor: pointer; white-space: nowrap;
+	padding: 1px 8px; margin-left: -2px; border-radius: 999px; border: 1px dashed var(--accent-text); background: transparent; color: var(--accent-text);
+}
+.only-btn:hover, .only-btn:focus-visible { background: var(--chip-on-bg); color: var(--chip-on-text); border-style: solid; }
+.only-btn[hidden] { display: none; }
+.chips .only-btn { align-self: center; margin-right: 4px; }
+.kind-panel h4 .only-btn { margin-left: 6px; vertical-align: middle; }
+.kind-head { grid-template-columns: minmax(0, 1fr) auto auto; }
+.kind-head > .only-btn { grid-row: 1; grid-column: 2; }
+.kind-head > .kind-toggle { grid-row: 1; grid-column: 3; }
+.kind-head .kind-summary { grid-column: 1 / 4; }
