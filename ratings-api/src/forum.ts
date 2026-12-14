@@ -1,9 +1,12 @@
 /**
  * Forum API for the app's 困っている page: people post troubles (questions), others answer,
  * anyone can mark posts 役に立った (helpful), and the asker can mark one answer as 解決した (solved).
+ * The same API runs the website's コミュニティ board (board=community): opinions and discussion topics
+ * (posts) with comments (answers) and 役に立った votes, under its own categories. Without a board, requests
+ * are for 困っている (board=trouble), so the app is unchanged.
  *
- *   GET    /forum/questions?deviceId=&category=&q=&sort=new|helpful|unanswered&offset=
- *   POST   /forum/questions                    {deviceId, nickname, category, title, body}
+ *   GET    /forum/questions?deviceId=&board=&category=&q=&sort=new|helpful|unanswered&offset=
+ *   POST   /forum/questions                    {deviceId, nickname, board, category, title, body}
  *   GET    /forum/questions/<id>?deviceId=      -> question with its answers
  *   DELETE /forum/questions/<id>?deviceId=      -> author removes their own question
  *   POST   /forum/questions/<id>/answers        {deviceId, nickname, body}
@@ -28,6 +31,17 @@ export const CATEGORIES = [
 	"communication", // 手話・コミュニケーション
 	"other", // その他
 ] as const;
+
+/** The コミュニティ board's categories. */
+export const COMMUNITY_CATEGORIES = [
+	"deaf-culture", // ろう文化
+	"future", // これからの予想
+	"suggestion", // 提案・アイデア
+	"opinion", // 意見・話題
+	"other", // その他
+] as const;
+
+const BOARDS: Record<string, readonly string[]> = { trouble: CATEGORIES, community: COMMUNITY_CATEGORIES };
 
 const REPORTS_TO_HIDE = 3;
 const MAX_QUESTIONS_PER_HOUR = 5;
@@ -64,15 +78,18 @@ export async function handleForum(request: Request, env: Env, parts: string[], u
 
 async function listQuestions(env: Env, url: URL): Promise<Response> {
 	const device = validDevice(url.searchParams.get("deviceId")) ?? "";
+	const board = url.searchParams.get("board") || "trouble";
+	if (!BOARDS[board]) return error(400, "Invalid board");
 	const category = url.searchParams.get("category");
 	const search = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
 	const sort = url.searchParams.get("sort") ?? "new";
 	const offset = Math.max(0, Math.min(10_000, Number(url.searchParams.get("offset")) || 0));
 
 	const where = ["q.hidden = 0"];
-	const args: unknown[] = [device];
+	const args: unknown[] = [device, board];
+	where.push("q.board = ?2");
 	if (category) {
-		if (!isCategory(category)) return error(400, "Invalid category");
+		if (!isCategory(category, board)) return error(400, "Invalid category");
 		args.push(category);
 		where.push(`q.category = ?${args.length}`);
 	}
@@ -116,17 +133,19 @@ async function createQuestion(env: Env, input: Record<string, unknown> | null): 
 	if (!nickname) return error(400, `nickname is required (max ${LIMITS.nickname} characters)`);
 	if (!title) return error(400, `title is required (max ${LIMITS.title} characters)`);
 	if (!bodyText) return error(400, `body is required (max ${LIMITS.body} characters)`);
-	if (typeof input.category !== "string" || !isCategory(input.category)) return error(400, "Invalid category");
+	const board = input.board === undefined || input.board === null ? "trouble" : input.board;
+	if (typeof board !== "string" || !BOARDS[board]) return error(400, "Invalid board");
+	if (typeof input.category !== "string" || !isCategory(input.category, board)) return error(400, "Invalid category");
 
 	if ((await recentPosts(env, "forum_questions", device)) >= MAX_QUESTIONS_PER_HOUR) {
 		return error(429, "Too many questions from this device. Please try again later.");
 	}
 
 	const row = await env.DB.prepare(
-		`INSERT INTO forum_questions (device_id, nickname, category, title, body, created_at)
-		 VALUES (?1, ?2, ?3, ?4, ?5, unixepoch()) RETURNING id`,
+		`INSERT INTO forum_questions (device_id, nickname, category, title, body, board, created_at)
+		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch()) RETURNING id`,
 	)
-		.bind(device, nickname, input.category, title, bodyText)
+		.bind(device, nickname, input.category, title, bodyText, board)
 		.first<{ id: number }>();
 	return json({ id: row!.id }, 201);
 }
@@ -134,7 +153,7 @@ async function createQuestion(env: Env, input: Record<string, unknown> | null): 
 async function getQuestion(env: Env, id: number, deviceIdParam: string | null): Promise<Response> {
 	const device = validDevice(deviceIdParam) ?? "";
 	const question = await env.DB.prepare(
-		`SELECT q.id, q.nickname, q.category, q.title, q.body, q.created_at AS createdAt,
+		`SELECT q.id, q.nickname, q.board, q.category, q.title, q.body, q.created_at AS createdAt,
 		        q.accepted_answer_id AS acceptedAnswerId,
 		        (SELECT COUNT(*) FROM forum_votes v WHERE v.target_type = 'question' AND v.target_id = q.id) AS helpfulCount,
 		        EXISTS (SELECT 1 FROM forum_votes v WHERE v.target_type = 'question' AND v.target_id = q.id AND v.device_id = ?2) AS votedByMe,
@@ -295,8 +314,8 @@ function text(value: unknown, max: number): string | null {
 	return trimmed.length > 0 && trimmed.length <= max ? trimmed : null;
 }
 
-function isCategory(value: string): boolean {
-	return (CATEGORIES as readonly string[]).includes(value);
+function isCategory(value: string, board = "trouble"): boolean {
+	return (BOARDS[board] ?? []).includes(value);
 }
 
 function table(type: TargetType): string {

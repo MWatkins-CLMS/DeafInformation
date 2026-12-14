@@ -11,6 +11,8 @@ import { prefecturePage, prefectureWelfarePage, welfareMapPage } from "./views/p
 import { medicalPage, medicalGroupPage, medicalShowPage } from "./views/medical.js";
 import { lifePage, lifeEventPage } from "./views/life.js";
 import { policyPage } from "./views/policies.js";
+import { communityPage, communityNewPage, communityTopicPage } from "./views/community.js";
+import { pageSignSlot } from "./views/sign.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
@@ -27,6 +29,7 @@ const NAV = [
 	{ label: "ニュース", href: "#/news", icon: "news" },
 	{ sep: true },
 	{ label: "困っている", href: "#/trouble", icon: "help" },
+	{ label: "コミュニティ", href: "#/community", icon: "community" }, // opinions and discussion topics
 ];
 // ManoLink (#/about) is the round button in the lower right corner (index.html), not a tab.
 
@@ -50,6 +53,9 @@ const ROUTES = [
 	[/^medical\/show$/, "伝えたいこと", () => medicalShowPage()],
 	[/^medical\/(\w+)$/, null, (m) => medicalGroupPage(m[1])],
 	[/^(gov|child|learn)\/(\w+)$/, null, (m) => infoPage(m[1], m[2])],
+	[/^community$/, "コミュニティ", (_, q) => communityPage(q.get("q"))],
+	[/^community\/new$/, "話題を投稿する", () => communityNewPage()],
+	[/^community\/t\/(\d+)$/, "コミュニティ", (m) => communityTopicPage(Number(m[1]))],
 	[/^news$/, "ニュース", () => newsPage()],
 	[/^trouble$/, "困っている", (_, q) => forumListPage(q.get("q"))],
 	[/^trouble\/ask$/, "質問する", () => askPage()],
@@ -150,8 +156,16 @@ async function render() {
 	const el = await make(match, params);
 	titleEl.textContent = title ?? el.dataset.title ?? "マノリンク";
 	document.title = `${titleEl.textContent} | マノリンク`;
+	const hasHero = !!el.querySelector(".hero, .community-hero");
+	// 手話: a space for a sign-language video at the top of each page (pages with a hero banner have it there)
+	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show)/;
 	mount(view, el);
-	document.body.classList.toggle("has-hero", !!el.querySelector(".hero")); // pages with a hero banner show it instead of the page title
+	if (!hasHero && !NO_PAGE_SIGN.test(path)) {
+		const slot = pageSignSlot(path, titleEl.textContent);
+		const header = el.querySelector(":scope > .page-header"); // under the blue title bar, if the page has one
+		if (header) header.after(slot); else el.prepend(slot);
+	}
+	document.body.classList.toggle("has-hero", hasHero); // pages with a hero banner show it instead of the page title
 	arrangeTiles();
 	window.scrollTo(0, 0);
 	view.focus({ preventScroll: true });

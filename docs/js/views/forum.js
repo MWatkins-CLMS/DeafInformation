@@ -84,6 +84,7 @@ export function questionPage(id) {
 	}
 
 	function draw({ question: q, answers }) {
+		if (q.board === "community") { location.replace(`#/community/t/${q.id}`); return; } // a コミュニティ post
 		const nick = h("input", { value: savedNickname.get(), maxlength: 30, placeholder: "ニックネーム", "aria-label": "ニックネーム" });
 		const text = h("textarea", { maxlength: 5000, placeholder: "回答を書く", "aria-label": "回答" });
 		const formStatus = statusBanner();

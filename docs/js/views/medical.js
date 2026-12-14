@@ -8,6 +8,7 @@ import { categoryGrid } from "./layout.js";
 import { fold } from "./search.js";
 import { MEDICAL_GROUPS, MEDICAL_WORDS } from "../medical-words.js";
 import { medicalPicture } from "../medical-pictures.js";
+import { signSlot } from "./sign.js";
 
 const groupOf = (key) => MEDICAL_GROUPS.find((g) => g.key === key);
 
@@ -50,7 +51,7 @@ function wordCard(w, showGroup = false) {
 	}
 	refresh();
 	return h("article", { class: "card med-word" },
-		h("div", { class: "med-pic-box" }, medicalPicture(w.word)),
+		h("div", { class: "med-pic-box" }, medicalPicture(w.word), signSlot(`text:medical.word.${w.word}`, w.word, "side")),
 		h("div", { class: "med-word-body" },
 		h("div", { class: "med-word-head" },
 			h("h3", { "data-no-furigana": "" }, w.word),
@@ -89,6 +90,7 @@ export function medicalPage() {
 				h("span", { class: "hero-logo hero-icon" }, icon("medical")),
 				h("p", { id: "medical-hero-title", class: "hero-title long" }, "病院・薬局で使う言葉を調べる・学ぶ"),
 				h("p", { class: "hero-sub" }, "わからない言葉を調べたり、伝えたいことをまとめて、大きく表示して見せたりできます。")),
+			signSlot("page:#/medical", "医療"),
 			h("form", { class: "search-bar large", role: "search", onsubmit: (e) => { e.preventDefault(); find(); results.scrollIntoView({ behavior: "smooth", block: "start" }); } },
 				icon("search"), input, h("button", { class: "btn primary", type: "submit" }, "検索"))),
 		results,

@@ -142,14 +142,16 @@ export const ratings = {
 
 // ---- Forum ----
 export const forum = {
-	list: ({ category, search, sort }) => {
+	/** board: "trouble" (困っている, the default) or "community" (コミュニティ). */
+	list: ({ category, search, sort, board }) => {
 		let path = `forum/questions?deviceId=${q(deviceId())}&sort=${sort || "new"}`;
+		if (board) path += `&board=${q(board)}`;
 		if (category) path += `&category=${q(category)}`;
 		if (search && search.trim()) path += `&q=${q(search.trim())}`;
 		return request("GET", path);
 	},
 	get: (id) => request("GET", `forum/questions/${id}?deviceId=${q(deviceId())}`),
-	ask: (nickname, category, title, body) => request("POST", "forum/questions", { deviceId: deviceId(), nickname, category, title, body }),
+	ask: (nickname, category, title, body, board) => request("POST", "forum/questions", { deviceId: deviceId(), nickname, category, title, body, board }),
 	answer: (id, nickname, body) => request("POST", `forum/questions/${id}/answers`, { deviceId: deviceId(), nickname, body }),
 	vote: (targetType, targetId) => request("POST", "forum/votes", { deviceId: deviceId(), targetType, targetId }),
 	accept: (questionId, answerId) => request("POST", `forum/questions/${questionId}/accept`, { deviceId: deviceId(), answerId }),

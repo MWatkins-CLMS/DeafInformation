@@ -8,6 +8,7 @@ import { DATA } from "../data.js";
 import { PREFECTURES, REGIONS, prefectureBySlug, officeName } from "../prefectures.js";
 import { prefectureOf } from "./filters.js";
 import { heroBanner, categoryGrid } from "./layout.js";
+import { signSlot } from "./sign.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const TILE = 34, GAP = 3, STEP = TILE + GAP;
@@ -128,7 +129,8 @@ export function prefecturePage(slug) {
 	const index = PREFECTURES.indexOf(p);
 	const prev = PREFECTURES[(index + 46) % 47], next = PREFECTURES[(index + 1) % 47];
 
-	const section = (title, ...body) => h("section", { class: "card pref-section" }, h("h3", {}, title), ...body);
+	const section = (title, ...body) => h("section", { class: "card pref-section with-sign" },
+		signSlot(`text:pref.${title.replace(p.name, "◯◯")}`, title, "side"), h("h3", {}, title), ...body);
 	const topicLink = (label, href) => h("a", { class: "chip-link", href }, label, " →");
 
 	// What this site has in the prefecture
@@ -206,7 +208,8 @@ export function prefectureWelfarePage(slug) {
 	const region = REGIONS.find((r) => r.key === p.region).label;
 	const index = PREFECTURES.indexOf(p);
 	const prev = PREFECTURES[(index + 46) % 47], next = PREFECTURES[(index + 1) % 47];
-	const section = (title, ...body) => h("section", { class: "card pref-section" }, h("h3", {}, title), ...body);
+	const section = (title, ...body) => h("section", { class: "card pref-section with-sign" },
+		signSlot(`text:pref.${title.replace(p.name, "◯◯")}`, title, "side"), h("h3", {}, title), ...body);
 	const topicLink = (label, href) => h("a", { class: "chip-link", href }, label, " →");
 	const list = (...items) => h("ul", { class: "pref-list" }, items.map((i) => h("li", {}, i)));
 

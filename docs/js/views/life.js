@@ -6,6 +6,7 @@ import { h, pageHeader } from "../ui.js";
 import { icon } from "../icons.js";
 import { heroBanner, categoryGrid } from "./layout.js";
 import { prefectureSelect } from "./pref-map.js";
+import { signSlot } from "./sign.js";
 
 const welfarePage = (p) => `#/gov/pref/${p.slug}/welfare`;
 
@@ -105,7 +106,8 @@ export function lifeEventPage(key) {
 		h("div", { class: "page-header" }, h("h2", {}, icon(e.icon), " ", e.title), h("p", {}, e.lead)),
 		h("div", { class: "section life-page" },
 			h("p", { class: "small muted" }, "全国共通の一般的な案内です。くわしいことは、お住まいの市区町村や都道府県で確認してください。"),
-			h("ol", { class: "life-steps" }, e.steps.map(([title, text, links]) => h("li", { class: "card life-step" },
+			h("ol", { class: "life-steps" }, e.steps.map(([title, text, links], i) => h("li", { class: "card life-step with-sign" },
+				signSlot(`text:life.${e.key}.${i + 1}`, title, "side"),
 				h("h3", {}, title),
 				h("p", {}, text),
 				links.length ? h("div", { class: "chip-links" }, links.map(([label, href]) => h("a", { class: "chip-link", href }, label, " →"))) : null))),

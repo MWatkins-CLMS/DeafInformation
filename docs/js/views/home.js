@@ -7,6 +7,7 @@ import { currentUser } from "../api.js";
 import { listFilter, optionsFrom } from "./filters.js";
 import { prefectureMapCard } from "./pref-map.js";
 import { LIFE_EVENTS } from "./life.js";
+import { signSlot } from "./sign.js";
 
 /** Topic menus: button label, page heading and description (same as the app's pages). */
 export const TOPICS = {
@@ -200,7 +201,8 @@ export function infoPage(group, key) {
 	return h("div", { "data-title": heading }, pageHeader(heading, description), filter.el, list);
 }
 
-const infoCard = (e) => h("article", { class: "card" },
+const infoCard = (e) => h("article", { class: "card with-sign" },
+	signSlot(`text:info.${e.name}`, e.name, "side"),
 	h("h3", {}, e.name),
 	h("p", { style: "margin:4px 0" }, e.summary),
 	h("div", { style: "display:flex;align-items:center;gap:10px" },
