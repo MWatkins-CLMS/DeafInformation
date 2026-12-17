@@ -5,7 +5,7 @@ namespace DeafInformation.Models;
 
 /// <summary>
 /// Base for any list entry that people can give 1-5 stars (clinics, schools, ...).
-/// Holds this device's own rating plus everyone's average from the shared ratings server.
+/// Holds your own rating plus everyone's average from the shared ratings server.
 /// </summary>
 public abstract class RatedItem : INotifyPropertyChanged
 {
@@ -21,7 +21,7 @@ public abstract class RatedItem : INotifyPropertyChanged
     /// </summary>
     public required string Id { get; init; }
 
-    /// <summary>This device's own rating, from 0 (not rated) to <see cref="MaxRating"/>.</summary>
+    /// <summary>Your own rating, from 0 (not rated) to <see cref="MaxRating"/>.</summary>
     public int Rating
     {
         get => _rating;

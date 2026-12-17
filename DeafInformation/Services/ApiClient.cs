@@ -1,8 +1,8 @@
 namespace DeafInformation.Services;
 
 /// <summary>
-/// Shared connection to the app's server (the Cloudflare Worker in /ratings-api), used for ratings and the forum.
-/// Also holds this device's anonymous ID.
+/// Shared connection to the app's server (the Cloudflare Worker in /ratings-api), used for accounts, ratings and the forum.
+/// Also holds this device's anonymous ID. Signed in, requests act as the account (Services/AccountService.cs).
 /// </summary>
 public static class ApiClient
 {
@@ -21,7 +21,7 @@ public static class ApiClient
 
 	private const string DeviceIdKey = "device-id";
 
-	public static readonly HttpClient Http = new()
+	public static readonly HttpClient Http = new(new AccountService.SessionHandler())
 	{
 		BaseAddress = new Uri(UseLocalServer ? LocalBaseUrl : DeployedBaseUrl),
 		Timeout = TimeSpan.FromSeconds(10),
@@ -41,6 +41,9 @@ public static class ApiClient
 			return id;
 		}
 	}
+
+	/// <summary>Forgets this device's anonymous ID, so the next request makes a new one (after signing out).</summary>
+	internal static void ResetDeviceId() => Preferences.Default.Remove(DeviceIdKey);
 
 	public static bool IsNetworkError(Exception ex) =>
 		ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException;

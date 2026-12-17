@@ -171,7 +171,7 @@ public partial class QuestionPage : ContentPage
 		if (reason is null || !ReportReasons.Contains(reason))
 			return;
 		if (await DoAndReload(() => _forum.ReportAsync(targetType, targetId, reason)))
-			await DisplayAlertAsync("通報しました", "ご協力ありがとうございます。多くの人から通報された投稿は非表示になります。", "OK");
+			await DisplayAlertAsync("通報しました", "ご協力ありがとうございます。マノリンクのスタッフが内容を確認して、非表示にするかどうかを決めます。", "OK");
 	}
 
 	/// <summary>Runs one action (vote, accept, delete...) and then reloads the question so every count is current. Returns false if it failed.</summary>

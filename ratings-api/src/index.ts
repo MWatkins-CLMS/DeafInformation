@@ -2,11 +2,13 @@
  * DeafInformation API — a Cloudflare Worker backed by a D1 database.
  * Serves star ratings (below), the 困っている forum (/forum/..., see forum.ts)
  * official announcements for the ニュース page (/news, see news.ts), website accounts (/auth/..., see auth.ts)
- * events posted by signed-in users (/events, see events.ts) and written reviews of places (/reviews, see reviews.ts).
+ * events posted by signed-in users (/events, see events.ts) and written reviews of places (/reviews, see reviews.ts)
+ * and verified profiles (/claims, see claims.ts),
+ * and the reports staff decide on (/reports, see reports.ts). The admin chooses the staff (/staff, see staff.ts).
  * When a request carries a signed-in account token, ratings and forum requests act as that account.
  *
- * Each device (identified by an anonymous random ID the app generates) can give
- * each clinic one rating from 1 to 5. Rating again replaces the old rating.
+ * Each account can give each clinic one rating from 1 to 5 (signed in only). Rating again replaces the old
+ * rating. Anyone can read the ratings. deviceId is the account's own ID while signed in (see resolveOwner).
  *
  *   GET    /ratings?deviceId=<id>          -> summaries for every rated clinic
  *   PUT    /ratings/<clinicId>             -> body {"deviceId": "...", "stars": 1-5}
@@ -18,9 +20,12 @@
 
 import { handleForum } from "./forum";
 import { handleNews } from "./news";
-import { handleAuth, resolveOwner } from "./auth";
+import { handleAuth, resolveOwner, signedInUser } from "./auth";
 import { handleEvents } from "./events";
 import { handleReviews } from "./reviews";
+import { handleClaims, verifiedClaim } from "./claims";
+import { handleReports } from "./reports";
+import { handleStaff } from "./staff";
 import { type Env, DEVICE_ID, error, json } from "./http";
 
 interface Summary {
@@ -82,6 +87,33 @@ async function route(request: Request, env: Env): Promise<Response> {
 			}
 		}
 
+		if (parts[0] === "claims") {
+			try {
+				return await handleClaims(request, env, parts, url);
+			} catch (e) {
+				console.error("claims error", e);
+				return error(500, "Internal error");
+			}
+		}
+
+		if (parts[0] === "staff") {
+			try {
+				return await handleStaff(request, env, parts);
+			} catch (e) {
+				console.error("staff error", e);
+				return error(500, "Internal error");
+			}
+		}
+
+		if (parts[0] === "reports") {
+			try {
+				return await handleReports(request, env, parts);
+			} catch (e) {
+				console.error("reports error", e);
+				return error(500, "Internal error");
+			}
+		}
+
 		// Ratings and forum: if signed in, act as the account (deviceId is replaced with the account's ID).
 		if (parts[0] === "forum" || parts[0] === "ratings" || parts[0] === "events" || parts[0] === "reviews") {
 			let resolved: Request | Response;
@@ -136,6 +168,11 @@ async function route(request: Request, env: Env): Promise<Response> {
 				const clinicId = decodeURIComponent(parts[1]);
 				if (!CLINIC_ID.test(clinicId)) {
 					return error(400, "Invalid clinicId");
+				}
+				if (request.method === "PUT" || request.method === "DELETE") {
+					const user = await signedInUser(request, env);
+					if (!user) return error(401, "Please sign in", "login_required");
+					if (request.method === "PUT" && (await verifiedClaim(env, clinicId, user.owner_id))) return error(403, "You can't rate your own place", "own_place");
 				}
 				if (request.method === "PUT") return await putRating(env, clinicId, request);
 				if (request.method === "DELETE") {

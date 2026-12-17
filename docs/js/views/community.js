@@ -1,7 +1,7 @@
 // コミュニティ (#/community): a place to share opinions and talk about topics — ろう文化, what the future may
 // bring, suggestions and ideas. Separate from 困っている (questions about troubles) and イベント.
 // Uses the forum API on its own board (board=community): topics (posts) with comments, いいね (the forum's
-// 役に立った vote), reporting, and the same posting limits and automatic hiding after reports.
+// 役に立った vote), reporting, and the same posting limits and staff checks of reported posts.
 //   #/community            topics, with keyword / category / order
 //   #/community/new        start a topic
 //   #/community/t/<id>     one topic with its comments
@@ -189,7 +189,7 @@ export function communityTopicPage(id) {
 			const reason = dialog.querySelector("input[name=reason]:checked")?.value;
 			dialog.remove();
 			if (dialog.returnValue === "ok" && reason && await act(() => forum.report(type, targetId, reason)))
-				alert("通報しました。ご協力ありがとうございます。多くの人から通報された投稿は非表示になります。");
+				alert("通報しました。ご協力ありがとうございます。マノリンクのスタッフが内容を確認して、非表示にするかどうかを決めます。");
 		});
 		document.body.append(dialog);
 		dialog.showModal();

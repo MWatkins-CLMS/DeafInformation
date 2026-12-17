@@ -15,11 +15,12 @@
  *   POST   /forum/votes                         {deviceId, targetType, targetId}  (toggles 役に立った)
  *   POST   /forum/reports                       {deviceId, targetType, targetId, reason}
  *
- * Safety: posts are hidden after REPORTS_TO_HIDE reports from different devices, and each device
+ * Safety: reported posts are checked by ManoLink staff, who decide whether to hide them (reports.ts), and each device
  * may only post a limited number of questions/answers per hour.
  */
 
 import { type Env, DEVICE_ID, error, json } from "./http";
+import { refuseReserved } from "./names";
 
 export const CATEGORIES = [
 	"discrimination", // 差別・偏見
@@ -43,7 +44,6 @@ export const COMMUNITY_CATEGORIES = [
 
 const BOARDS: Record<string, readonly string[]> = { trouble: CATEGORIES, community: COMMUNITY_CATEGORIES };
 
-const REPORTS_TO_HIDE = 3;
 const MAX_QUESTIONS_PER_HOUR = 5;
 const MAX_ANSWERS_PER_HOUR = 20;
 const PAGE_SIZE = 30;
@@ -59,10 +59,16 @@ export async function handleForum(request: Request, env: Env, parts: string[], u
 
 	if (resource === "questions") {
 		if (id === undefined && method === "GET") return listQuestions(env, url);
-		if (id === undefined && method === "POST") return createQuestion(env, await body(request));
+		if (id === undefined && method === "POST") {
+			const input = await body(request);
+			return (await refuseReserved(request, env, input?.nickname)) ?? createQuestion(env, input);
+		}
 		if (id !== undefined && sub === undefined && method === "GET") return getQuestion(env, id, url.searchParams.get("deviceId"));
 		if (id !== undefined && sub === undefined && method === "DELETE") return deleteOwn(env, "question", id, url.searchParams.get("deviceId"));
-		if (id !== undefined && sub === "answers" && method === "POST") return createAnswer(env, id, await body(request));
+		if (id !== undefined && sub === "answers" && method === "POST") {
+			const input = await body(request);
+			return (await refuseReserved(request, env, input?.nickname)) ?? createAnswer(env, id, input);
+		}
 		if (id !== undefined && sub === "accept" && method === "POST") return acceptAnswer(env, id, await body(request));
 	}
 	if (resource === "answers" && id !== undefined && sub === undefined && method === "DELETE") {
@@ -257,6 +263,7 @@ async function toggleVote(env: Env, input: Record<string, unknown> | null): Prom
 	return json({ helpfulCount: count?.n ?? 0, votedByMe: removed.meta.changes === 0 });
 }
 
+/** Takes in a report for staff to check. The post stays until they decide. */
 async function report(env: Env, input: Record<string, unknown> | null): Promise<Response> {
 	const target = parseTarget(input);
 	if (typeof target === "string") return error(400, target);
@@ -270,13 +277,7 @@ async function report(env: Env, input: Record<string, unknown> | null): Promise<
 	)
 		.bind(type, id, device, reason)
 		.run();
-
-	const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM forum_reports WHERE target_type = ?1 AND target_id = ?2`)
-		.bind(type, id)
-		.first<{ n: number }>();
-	const hidden = (count?.n ?? 0) >= REPORTS_TO_HIDE;
-	if (hidden) await env.DB.prepare(`UPDATE ${table(type)} SET hidden = 1 WHERE id = ?1`).bind(id).run();
-	return json({ hidden });
+	return json({ received: true });
 }
 
 async function deleteOwn(env: Env, type: TargetType, id: number, deviceIdParam: string | null): Promise<Response> {

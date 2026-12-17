@@ -14,6 +14,8 @@ import { policyPage } from "./views/policies.js";
 import { communityPage, communityNewPage, communityTopicPage } from "./views/community.js";
 import { pageSignSlot } from "./views/sign.js";
 import { placePage, reviewFormPage, savedPage } from "./views/place.js";
+import { claimPage, staffPage } from "./views/claim.js";
+import { staffReportsPage, staffMembersPage } from "./views/staff.js";
 import { refreshCounts, newsCount } from "./saved.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
@@ -65,9 +67,13 @@ const ROUTES = [
 	[/^about$/, "ManoLink", () => aboutPage()],
 	[/^place\/([a-z0-9-]+)$/, null, (m) => placePage(m[1])],
 	[/^place\/([a-z0-9-]+)\/review$/, null, (m) => reviewFormPage(m[1])],
+	[/^place\/([a-z0-9-]+)\/claim$/, null, (m) => claimPage(m[1])],
+	[/^staff\/reports$/, "通報の確認", () => staffReportsPage()],
+	[/^staff\/members$/, "スタッフの管理", () => staffMembersPage()],
+	[/^staff$/, "公式プロフィールの確認", () => staffPage()],
 	[/^saved$/, "保存したもの", () => savedPage()],
-	[/^login$/, "ログイン", () => loginPage()],
-	[/^signup$/, "新規登録", () => signupPage()],
+	[/^login$/, "ログイン", (_, q) => loginPage(q.get("next"))],
+	[/^signup$/, "新規登録", (_, q) => signupPage(q.get("next"))],
 	[/^account$/, "アカウント", () => accountPage()],
 ];
 
@@ -163,7 +169,7 @@ async function render() {
 	document.title = `${titleEl.textContent} | マノリンク`;
 	const hasHero = !!el.querySelector(".hero, .community-hero");
 	// 手話: a space for a sign-language video at the top of each page (pages with a hero banner have it there)
-	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show|place\/|saved)/;
+	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show|place\/|saved|staff)/;
 	mount(view, el);
 	if (!hasHero && !NO_PAGE_SIGN.test(path)) {
 		const slot = pageSignSlot(path, titleEl.textContent);
@@ -275,8 +281,10 @@ initFurigana();
 // ---- Account buttons (top right): ログイン / 新規登録, or your nickname and ログアウト when signed in ----
 function buildAccountButtons() {
 	const me = currentUser();
+	const todo = (me?.todo?.reports ?? 0) + (me?.todo?.claims ?? 0); // staff only
 	mount(document.getElementById("account-buttons"), me
-		? [h("a", { class: "btn outline user", href: "#/account", "aria-label": `アカウント：${me.nickname}` }, "👤 ", h("span", { class: "name", "data-no-furigana": "" }, me.nickname)),
+		? [h("a", { class: "btn outline user", href: "#/account", "aria-label": `アカウント：${me.nickname}${todo ? `（スタッフの確認待ち${todo}件）` : ""}` }, "👤 ", h("span", { class: "name", "data-no-furigana": "" }, me.nickname),
+			todo ? h("span", { class: "staff-todo", title: "スタッフの確認待ち" }, String(todo)) : null),
 			h("button", { class: "btn primary", type: "button", onclick: async () => { await auth.logout(); location.hash = "#/"; } }, "ログアウト")]
 		: [h("a", { class: "btn outline", href: "#/login" }, "ログイン"), h("a", { class: "btn primary", href: "#/signup" }, "新規登録")]);
 }

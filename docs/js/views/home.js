@@ -169,7 +169,7 @@ export function reviewsPage() {
 				text: "★をタップすると評価できます。同じ★をもう一度タップすると取り消せます。" },
 			tiles: [["地図で探す", "#/map"], ["手話イベント", "#/map?type=event&category=sign-language"], ["交流会", "#/map?type=event&category=social"], ["体験", "#/map?type=event&category=experience"]],
 			right: { id: "reviews-account-title", iconName: "community", title: "あなたの声を届けよう",
-				text: "評価はだれが付けたかわからないように集計しています。ログインすると、ほかの端末でも同じ評価を使えます。",
+				text: "評価はだれが付けたかわからないように集計しています。評価をつけるには、ログインが必要です。",
 				button: signedIn ? ["アカウントを見る", "#/account"] : ["新規登録する", "#/signup"] },
 		}),
 		stripBanner({

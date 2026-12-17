@@ -776,3 +776,24 @@ video.sign-slot, img.sign-slot { object-fit: contain; }
 .kind-head > .only-btn { grid-row: 1; grid-column: 2; }
 .kind-head > .kind-toggle { grid-row: 1; grid-column: 3; }
 .kind-head .kind-summary { grid-column: 1 / 4; }
+
+/* ---- 公式プロフィール (views/claim.js): ✓ mark, official message, replies, claim and staff pages ---- */
+.official-mark { display: inline-block; font-size: 13px; font-weight: bold; line-height: 1.5; padding: 0 8px; border-radius: 10px; background: #1F5FBF; color: #fff; white-space: nowrap; }
+.official-box { margin: 10px 0 0; border-left: 4px solid #1F5FBF; }
+.official-box p { margin: 6px 0; }
+.review-reply { margin: 10px 0 0 16px; padding: 8px 12px; border-left: 4px solid #1F5FBF; border-radius: 6px; background: var(--subtle-bg); }
+.review-reply p { margin: 4px 0; }
+.claim-page { max-width: 760px; }
+.claim-page .card { margin: 12px 0; }
+.claim-page h2 { font-size: 18px; }
+.claim-page h3 { font-size: 16px; margin: 14px 0 4px; }
+.claim-page dl { margin: 8px 0; }
+.claim-page .place-row { grid-template-columns: 9em minmax(0, 1fr); overflow-wrap: anywhere; }
+.claim-page .card > textarea { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid var(--surface-border); background: var(--surface-bg); color: var(--text); }
+.claim-page .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.claim-status { font-weight: bold; }
+.copy-box { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--surface-border); border-radius: 6px; background: var(--subtle-bg); }
+.copy-box code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+.btn[hidden] { display: none; }
+.staff-todo { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #C62828; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.reported-text { padding: 8px 12px; border-radius: 6px; background: var(--subtle-bg); overflow-wrap: anywhere; }

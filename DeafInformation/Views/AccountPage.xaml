@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="DeafInformation.Views.AccountPage"
+             Title="アカウント">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="6" MaximumWidthRequest="600">
+
+            <!-- Not signed in: ログイン, or 新規登録 (the same form with more boxes) -->
+            <VerticalStackLayout x:Name="SignedOutView" IsVisible="False" Spacing="6">
+                <Label x:Name="FormTitle" FontSize="{StaticResource FontLarge}" FontAttributes="Bold"
+                       SemanticProperties.HeadingLevel="Level1"/>
+                <Border x:Name="SignUpNotice" BackgroundColor="{DynamicResource NoticeBackground}" Stroke="{DynamicResource NoticeBorder}" Padding="12,8">
+                    <VerticalStackLayout Spacing="2">
+                        <Label FontSize="{StaticResource FontSmall}" Text="・メールアドレスは使いません。ユーザー名とパスワードだけで作れます。"/>
+                        <Label FontSize="{StaticResource FontSmall}" Text="・マノリンクのウェブサイトでも、同じアカウントを使えます。"/>
+                        <Label FontSize="{StaticResource FontSmall}" Text="・この端末でつけた評価や投稿は、アカウントに引き継がれます。"/>
+                        <Label FontSize="{StaticResource FontSmall}" Text="・パスワードを忘れると元に戻せません。忘れないように保管してください。"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="ユーザー名（半角の英数字と「_」、3〜20文字）" FontAttributes="Bold" Margin="0,8,0,0"/>
+                <Entry x:Name="UsernameEntry" MaxLength="20" Keyboard="Plain" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                       SemanticProperties.Description="ユーザー名"/>
+
+                <VerticalStackLayout x:Name="NicknameBox" Spacing="6">
+                    <Label Text="ニックネーム（ほかの人に表示されます。本名は使わないでください）" FontAttributes="Bold" Margin="0,8,0,0"/>
+                    <Entry x:Name="NicknameEntry" MaxLength="30" Placeholder="例：たろう" SemanticProperties.Description="ニックネーム"/>
+                </VerticalStackLayout>
+
+                <Label Text="パスワード（8文字以上）" FontAttributes="Bold" Margin="0,8,0,0"/>
+                <Entry x:Name="PasswordEntry" MaxLength="128" IsPassword="True" SemanticProperties.Description="パスワード"/>
+
+                <VerticalStackLayout x:Name="ConfirmBox" Spacing="6">
+                    <Label Text="パスワード（確認のため、もう一度）" FontAttributes="Bold" Margin="0,8,0,0"/>
+                    <Entry x:Name="ConfirmEntry" MaxLength="128" IsPassword="True" SemanticProperties.Description="確認用のパスワード"/>
+                </VerticalStackLayout>
+
+                <HorizontalStackLayout Spacing="4">
+                    <CheckBox CheckedChanged="OnShowPasswordChanged" SemanticProperties.Description="パスワードを表示"/>
+                    <Label Text="パスワードを表示" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+
+                <Label x:Name="ErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+                <Button x:Name="SubmitButton" Clicked="OnSubmitClicked" Margin="0,8,0,0"
+                        BackgroundColor="{StaticResource BrandBlue}" TextColor="White" FontAttributes="Bold"/>
+                <Button x:Name="SwitchButton" Clicked="OnSwitchClicked" BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light=#1F3A5F, Dark=#E6EEF5}"/>
+            </VerticalStackLayout>
+
+            <!-- Signed in -->
+            <VerticalStackLayout x:Name="SignedInView" IsVisible="False" Spacing="6">
+                <Label x:Name="WelcomeLabel" FontSize="{StaticResource FontLarge}" FontAttributes="Bold"
+                       SemanticProperties.HeadingLevel="Level1"/>
+                <Label x:Name="UsernameLabel"/>
+                <Label Text="ログイン中です。評価や「困っている」の投稿は、このアカウントに保存されます。" FontSize="{StaticResource FontSmall}"/>
+                <Button Text="ログアウト" Clicked="OnLogoutClicked" Margin="0,8,0,0"
+                        BackgroundColor="{StaticResource BrandBlue}" TextColor="White" FontAttributes="Bold"/>
+
+                <Label Text="アカウントを削除する" FontAttributes="Bold" Margin="0,32,0,0"/>
+                <Label FontSize="{StaticResource FontSmall}"
+                       Text="削除すると、このアカウントにはログインできなくなります。これまでの投稿はニックネームのまま残りますが、あなたのものとして削除や編集はできなくなります。"/>
+                <Entry x:Name="DeletePasswordEntry" MaxLength="128" IsPassword="True" Placeholder="確認のため、パスワードを入力"
+                       SemanticProperties.Description="アカウント削除の確認のためのパスワード"/>
+                <Label x:Name="DeleteErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
+                <Button x:Name="DeleteButton" Text="アカウントを削除する" Clicked="OnDeleteClicked" BackgroundColor="DarkRed" TextColor="White"/>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

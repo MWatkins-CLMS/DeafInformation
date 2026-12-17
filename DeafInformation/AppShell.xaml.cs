@@ -25,6 +25,7 @@ namespace DeafInformation
             Routing.RegisterRoute(nameof(Views.SchoolPage), typeof(Views.SchoolPage));
             Routing.RegisterRoute(nameof(Views.QuestionPage), typeof(Views.QuestionPage));
             Routing.RegisterRoute(nameof(Views.AskQuestionPage), typeof(Views.AskQuestionPage));
+            Routing.RegisterRoute(nameof(Views.AccountPage), typeof(Views.AccountPage));
             // Government topic pages (opened from GovernmentPage)
             Routing.RegisterRoute(nameof(Views.InterpreterDispatchPage), typeof(Views.InterpreterDispatchPage));
             Routing.RegisterRoute(nameof(Views.DisabilityCertificatePage), typeof(Views.DisabilityCertificatePage));
@@ -161,6 +162,11 @@ namespace DeafInformation
         async void GoToTrouble(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync(nameof(TroublePage));
+        }
+
+        async void GoToAccount(object? sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync(nameof(AccountPage));
         }
 
         async void GoToMed(object sender, EventArgs e)

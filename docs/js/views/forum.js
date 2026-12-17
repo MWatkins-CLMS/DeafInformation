@@ -143,7 +143,7 @@ export function questionPage(id) {
 			const reason = dialog.querySelector("input[name=reason]:checked")?.value;
 			dialog.remove();
 			if (dialog.returnValue === "ok" && reason && await act(() => forum.report(type, targetId, reason)))
-				alert("通報しました。ご協力ありがとうございます。多くの人から通報された投稿は非表示になります。");
+				alert("通報しました。ご協力ありがとうございます。マノリンクのスタッフが内容を確認して、非表示にするかどうかを決めます。");
 		});
 		document.body.append(dialog);
 		dialog.showModal();
@@ -168,7 +168,7 @@ export function askPage() {
 			h("ul", { class: "small", style: "margin:4px 0;padding-left:20px" },
 				h("li", {}, "本名、住所、電話番号、勤務先や学校の名前など、あなたや他の人がわかる情報は書かないでください。"),
 				h("li", {}, "質問はだれでも読めます。ニックネームだけが表示されます。"),
-				h("li", {}, "ほかの人を傷つける書き込みは、通報されると非表示になります。"))),
+				h("li", {}, "ほかの人を傷つける書き込みは、スタッフが確認して非表示にします。"))),
 		h("form", {
 			class: "form",
 			onsubmit: async (e) => {

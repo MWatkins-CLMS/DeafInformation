@@ -1,13 +1,15 @@
 // Place profile pages (#/place/<id>) with written reviews (口コミ), the review form (#/place/<id>/review),
 // the ☆ 保存 button, and 保存したもの (#/saved).
 //
+// A place's own hospital, school or organiser can be verified (views/claim.js): ✓ 公式, a message, replies to reviews.
+//
 // Every review gives both 良かった点 and 気になった点 (the server requires both). With the posting rules the
 // reviewer confirms, the 個人の感想です label on each review and the 通報 button, this keeps reviews balanced
 // and lowers the risk of defamation (名誉毀損).
 
 import { h, mount, statusBanner, pageHeader, starButtons, averageText, jpDateTime, jpDate, timeAgo, chipRow } from "../ui.js";
 import { DATA } from "../data.js";
-import { reviews, userEvents, currentUser, savedNickname } from "../api.js";
+import { reviews, claims, userEvents, currentUser, savedNickname } from "../api.js";
 import { tapStar, loadRatings } from "./rated.js";
 import { savedItems, isSaved, toggleSaved, removeSaved, markSeen, refreshCounts, newsFor } from "../saved.js";
 
@@ -109,6 +111,8 @@ export async function placePage(id) {
 	const quickEl = h("div", { class: "quick-rating" });
 	let data = { summary: { count: 0, average: 0, scores: {} }, reviews: [] };
 	let sort = "new";
+	let owner = { official: null, mine: null };
+	const officialEl = h("div", {});
 
 	const x = p.item;
 	const details = p.kind === "clinic"
@@ -136,6 +140,7 @@ export async function placePage(id) {
 		h("div", { class: "section" },
 			h("a", { class: "small", href: `#/map?type=${kind.map}&select=${encodeURIComponent(id)}` }, "← 地図で見る"),
 			status,
+			officialEl,
 			h("div", { class: "place-top" },
 				h("div", { class: "card place-info" },
 					h("div", { class: "place-actions" }, h("span", { class: "kind-tag" }, kind.label), save),
@@ -149,6 +154,19 @@ export async function placePage(id) {
 			h("div", { class: "review-head" }, h("h2", { id: "reviews-title" }, "口コミ"), writeLink),
 			sortRow.el,
 			listEl));
+
+	/** ✓ 公式 with the official message, or the way in for the place's own staff. */
+	function drawOfficial() {
+		const o = owner.official, mineOk = owner.mine?.status === "approved";
+		mount(officialEl, o ? h("section", { class: "card official-box", "aria-label": "公式プロフィール" },
+			h("div", {}, h("span", { class: "official-mark" }, "✓ 公式"), " ", h("strong", { "data-no-furigana": "" }, o.orgName)),
+			o.message ? h("p", { class: "prewrap" }, o.message) : null,
+			h("div", { class: "small" }, h("a", { href: o.website, target: "_blank", rel: "noopener noreferrer nofollow" }, "公式サイト ↗")),
+			h("div", { class: "small muted" }, `マノリンクが${jpDate(o.since)}に、この場所の関係者であることを確認しました。`),
+			mineOk ? h("a", { class: "chip", href: `${placeHref(id)}/claim` }, "公式メッセージを編集する") : null)
+			: h("p", { class: "small" }, owner.mine ? "公式プロフィールの手続きがあります：" : "この病院・学校・団体・会社の方ですか？　",
+				h("a", { href: `${placeHref(id)}/claim` }, owner.mine ? "状況を見る" : "公式プロフィールにする（本人確認）")));
+	}
 
 	function drawSummary() {
 		const s = data.summary;
@@ -170,6 +188,7 @@ export async function placePage(id) {
 	function drawList() {
 		sortRow.refresh();
 		const mine = data.reviews.find((r) => r.mine);
+		writeLink.hidden = owner.mine?.status === "approved"; // a place can't review itself
 		writeLink.textContent = mine ? "✎ 自分の口コミを書き直す" : "✎ 口コミを書く";
 		const order = { new: (a, b) => b.updatedAt - a.updatedAt, high: (a, b) => b.stars - a.stars || b.updatedAt - a.updatedAt, low: (a, b) => a.stars - b.stars || b.updatedAt - a.updatedAt }[sort];
 		mount(listEl, data.reviews.length ? [...data.reviews].sort(order).map(reviewCard) : h("p", { class: "empty" }, "まだ口コミはありません。"));
@@ -189,6 +208,7 @@ export async function placePage(id) {
 			h("div", { class: "pros-cons" },
 				h("section", { class: "pros" }, h("h3", {}, "良かった点"), h("p", { class: "prewrap" }, r.pros)),
 				h("section", { class: "cons" }, h("h3", {}, "気になった点"), h("p", { class: "prewrap" }, r.cons))),
+			replyPart(r),
 			h("div", { class: "actions" },
 				r.mine
 					? [h("a", { class: "chip", href: `${placeHref(id)}/review` }, "書き直す"),
@@ -196,20 +216,54 @@ export async function placePage(id) {
 					: h("button", { class: "chip", type: "button", onclick: () => reportReview(r) }, "通報")));
 	}
 
+	/** The verified place's reply, and (for that place) the box to write it. */
+	function replyPart(r) {
+		const canReply = owner.mine?.status === "approved";
+		if (!r.reply && !canReply) return null;
+		const el = h("div", {});
+		const show = () => mount(el,
+			r.reply ? h("section", { class: "review-reply" },
+				h("div", {}, h("span", { class: "official-mark" }, "✓ 公式"), " ", h("strong", { "data-no-furigana": "" }, r.reply.orgName), " からの返信"),
+				h("p", { class: "prewrap" }, r.reply.body),
+				h("div", { class: "muted small" }, timeAgo(r.reply.updatedAt), r.updatedAt > r.reply.updatedAt ? "（口コミが書き直される前の返信です）" : ""),
+				canReply ? null : h("button", { class: "chip", type: "button", onclick: () => reportReview(r, true) }, "返信を通報")) : null,
+			canReply ? h("div", { class: "actions" },
+				h("button", { class: "chip", type: "button", onclick: edit }, r.reply ? "返信を書き直す" : "返信する"),
+				r.reply ? h("button", { class: "chip", type: "button", onclick: remove }, "返信を削除") : null) : null);
+		function edit() {
+			const ta = h("textarea", { rows: 4, maxlength: MAX_TEXT, "aria-label": "口コミへの返信" });
+			ta.value = r.reply?.body ?? "";
+			const send = h("button", { class: "btn primary", type: "submit" }, "返信を公開する");
+			mount(el, h("form", { class: "form", onsubmit: async (ev) => {
+				ev.preventDefault();
+				send.disabled = true;
+				try { await claims.reply(r.id, ta.value); await load(); } catch (e) { status.show(e.message); status.scrollIntoView({ block: "center" }); send.disabled = false; }
+			} },
+				h("p", { class: "small muted" }, "返信は公開されます。相手がだれかを推測したり、診療の内容や個人がわかる情報を書いたりしないでください。"),
+				ta, h("div", { class: "actions" }, send, h("button", { class: "btn outline", type: "button", onclick: show }, "やめる"))));
+			ta.focus();
+		}
+		async function remove() {
+			if (!confirm("返信を削除しますか？")) return;
+			try { await claims.removeReply(r.id); await load(); } catch (e) { status.show(e.message); }
+		}
+		show();
+		return el;
+	}
+
 	async function removeReview(r) {
 		if (!confirm("あなたの口コミを削除しますか？")) return;
 		try { await reviews.remove(r.id); await load(); } catch (e) { status.show(e.message); }
 	}
 
-	async function reportReview(r) {
+	async function reportReview(r, isReply = false) {
 		const choice = prompt(`通報する理由の番号を入力してください。\n${REPORT_REASONS.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, "1");
 		if (choice === null) return;
 		const reason = REPORT_REASONS[Number(choice) - 1];
 		if (!reason) { status.show("1〜5の番号を入力してください。"); return; }
 		try {
-			const { hidden } = await reviews.report(r.id, reason);
-			alert(hidden ? "通報を受け付けました。この口コミは確認のため非表示になりました。" : "通報を受け付けました。ありがとうございます。");
-			if (hidden) await load();
+			await (isReply ? claims.reportReply(r.id, reason) : reviews.report(r.id, reason));
+			alert("通報を受け付けました。ありがとうございます。マノリンクのスタッフが内容を確認して、非表示にするかどうかを決めます。");
 		} catch (e) { status.show(e.message); }
 	}
 
@@ -236,6 +290,8 @@ export async function placePage(id) {
 	drawQuick();
 	loadRatings(status).then((s) => { summaries = s; drawQuick(); });
 	load();
+	drawOfficial();
+	claims.forPlace(id).then((o) => { owner = o; drawOfficial(); drawList(); }, () => { /* the page works without it */ });
 	return page;
 }
 
@@ -252,7 +308,7 @@ export async function reviewFormPage(id) {
 			h("div", { class: "section" }, back,
 				h("div", { class: "card", style: "margin-top:12px" },
 					h("p", {}, "口コミを書くには、ログインが必要です。（1つの場所に、1人1件まで書けます）"),
-					h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#/login" }, "ログイン"), h("a", { class: "btn outline", href: "#/signup" }, "新規登録")))));
+					h("div", { class: "actions" }, h("a", { class: "btn primary", href: `#/login?next=${encodeURIComponent(location.hash)}` }, "ログイン"), h("a", { class: "btn outline", href: "#/signup" }, "新規登録")))));
 	}
 
 	const status = statusBanner();
@@ -341,7 +397,7 @@ export async function reviewFormPage(id) {
 			h("label", { class: "field" }, h("span", { class: "field-label" }, "ニックネーム"), nick),
 			h("fieldset", { class: "rules" }, h("legend", {}, "投稿のルール（すべてにチェック）"),
 				RULES.map((r, i) => h("label", { class: "check" }, checks[i], r)),
-				h("p", { class: "small muted" }, "ルールに反する口コミは、通報や確認のうえ非表示にすることがあります。", h("a", { href: "#/policy/terms" }, "利用規約"))),
+				h("p", { class: "small muted" }, "ルールに反する口コミは、スタッフが確認して非表示にすることがあります。", h("a", { href: "#/policy/terms" }, "利用規約"))),
 			status,
 			h("div", { class: "actions" }, submit, h("a", { class: "btn outline", href: placeHref(id) }, "やめる"))));
 }

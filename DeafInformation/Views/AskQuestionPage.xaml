@@ -13,7 +13,7 @@
                     <Label Text="投稿する前に" FontAttributes="Bold"/>
                     <Label FontSize="{StaticResource FontSmall}" Text="・本名、住所、電話番号、勤務先や学校の名前など、あなたや他の人がわかる情報は書かないでください。"/>
                     <Label FontSize="{StaticResource FontSmall}" Text="・質問はだれでも読めます。ニックネームだけが表示されます。"/>
-                    <Label FontSize="{StaticResource FontSmall}" Text="・ほかの人を傷つける書き込みは、通報されると非表示になります。"/>
+                    <Label FontSize="{StaticResource FontSmall}" Text="・ほかの人を傷つける書き込みは、スタッフが確認して非表示にします。"/>
                 </VerticalStackLayout>
             </Border>
 

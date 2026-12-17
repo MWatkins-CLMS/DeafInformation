@@ -6,17 +6,17 @@ A small Cloudflare Worker with a D1 (SQLite) database. It serves two things for 
 - **The 困っている forum**, where people post troubles and others answer — `src/forum.ts`
 - **Official announcements** for the ニュース page, posted only by the admin — `src/news.ts`
 
-The app sends an anonymous random device ID (made on first launch) instead of any login. The website can also sign in to an account (see **Accounts** below), so the same ratings and posts follow the person to other devices.
+People can use the forum without an account: the app and the website then send an anonymous random device ID. **Star ratings, reviews, events and profile claims need an account** (see **Accounts** below). Signed in, the same ratings and posts follow the person to other devices, in the app and on the website.
 
 ## Ratings
 
-A device has one rating per entry, and rating again replaces it, so the average counts each device once.
+An account has one rating per entry, and rating again replaces it. Reading is open to everyone; setting or removing a rating without signing in returns 401 `login_required`. Ratings given anonymously before this rule still count, and move into an account when their device signs up.
 
 | Request | What it does |
 |---|---|
-| `GET /ratings?deviceId=<id>` | Average, count and this device's own rating for every rated entry |
-| `PUT /ratings/<clinicId>` with `{"deviceId": "<id>", "stars": 1-5}` | Set or change this device's rating |
-| `DELETE /ratings/<clinicId>?deviceId=<id>` | Remove this device's rating |
+| `GET /ratings?deviceId=<id>` | Average, count and your own rating for every rated entry |
+| `PUT /ratings/<clinicId>` with `{"deviceId": "<id>", "stars": 1-5}` | Set or change your rating (signed in) |
+| `DELETE /ratings/<clinicId>?deviceId=<id>` | Remove your rating (signed in) |
 
 `clinicId` is the `Id` given to each entry in the app: clinics in `DeafInformation/Views/MedicinePage.xaml.cs` (for example `lala-dental`), schools in `SchoolPage.xaml.cs` (always starting `school-`), events in `EventPage.xaml.cs` (`event-`) and work events in `CareerPage.xaml.cs` (`career-`). Despite the name, any page's entries use it, so every `Id` must be unique across all pages. Don't change an `Id` once people have rated it, or its ratings will be lost.
 
@@ -36,18 +36,10 @@ A device has one rating per entry, and rating again replaces it, so the average 
 Categories must match between `CATEGORIES` in `src/forum.ts` and `ForumCategories` in `DeafInformation/Models/Forum.cs`.
 
 **Safety rules (in `src/forum.ts`):**
-- A post is hidden once **3 different devices** report it (`REPORTS_TO_HIDE`). Hidden posts stay in the database (`hidden = 1`) so they can be reviewed or restored.
+- A report never hides a post by itself. **ManoLink staff decide** on the website (`#/staff/reports`, `src/reports.ts`), and can restore a post they hid. The same goes for reviews and replies. Staff see the number waiting next to their name.
 - A device can post at most **5 questions** and **20 answers per hour** (`MAX_QUESTIONS_PER_HOUR`, `MAX_ANSWERS_PER_HOUR`).
 - Deleting your own post hides it rather than erasing it.
 - Limits: nickname 30, title 120, body 5000 characters.
-
-To see reported posts during development:
-
-```powershell
-npx wrangler d1 execute deafinformation-db --local --command "SELECT target_type, target_id, COUNT(*) AS reports, GROUP_CONCAT(reason) FROM forum_reports GROUP BY 1, 2"
-```
-
-(Use `--remote` instead of `--local` for the deployed database.)
 
 ## Official announcements (ニュース page)
 
@@ -69,7 +61,7 @@ npm run news -- --hide 3      # take post 3 down (--unhide 3 puts it back)
 
 Categories: `important` (重要, red), `notice` (お知らせ, default), `update` (アプリ更新), `event` (イベント). Add `--local` to any command to try it against the local test database (`npm run dev`) instead of the live one.
 
-## Accounts (website ログイン / 新規登録)
+## Accounts (ログイン / 新規登録, app and website)
 
 `src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password — **no email address is stored**, so there is no password reset yet.
 
@@ -83,6 +75,7 @@ Categories: `important` (重要, red), `notice` (お知らせ, default), `update
 
 The client sends the token as `Authorization: Bearer <token>`. For ratings and forum requests, the server then **replaces the deviceId with the account's own ID** (`users.owner_id`), so the existing handlers need no changes and the account sees the same ratings and posts on every device. At sign-up the account takes the browser's current device ID as its `owner_id`, so what that browser already rated or posted moves into the account. A device ID that belongs to an account can't be used without signing in (401 `login_required`); the website makes a new anonymous ID when you sign out.
 
+- **Names that sound like ManoLink staff are refused** (`reserved_name`, `src/names.ts`): admin, staff, 公式, 運営, マノリンク and disguised forms. This covers user names, and nicknames at sign-up and on every post and review. Event organisers and claimed profiles only can't use ManoLink's own name. Staff and admins may use them.
 - User names: letters, numbers and `_`, 3–20 characters, not case-sensitive. Passwords: 8–128 characters.
 - Passwords are stored as PBKDF2-SHA256 hashes (100,000 rounds, random salt). Only a SHA-256 hash of each session token is stored. Sessions last 30 days.
 - After 10 wrong passwords for one user name in 15 minutes, sign-in for that name is refused until the 15 minutes pass.
@@ -134,6 +127,27 @@ The free Workers and D1 plans cover this comfortably.
 
 ## Limits to know about
 
-- **Anonymous device IDs can be faked.** Reinstalling the app, or calling the API directly with new IDs, counts as a new person — for ratings, for the hourly post limit, and for reports (someone could hide a post with 3 fake IDs). Before a wide release, add a Cloudflare rate-limiting rule on `/ratings` and `/forum`, and plan for a person to review reports (or add sign-in).
-- **Nothing is checked before it appears.** Posts go live immediately; the report button is the only moderation.
-- Ratings store only an entry ID, a random device ID, the stars and a time. Forum posts store what people type plus their nickname and device ID; the app asks people not to post personal details, but it can't stop them.
+- **Anonymous device IDs can be faked.** Reinstalling the app, or calling the API directly with new IDs, counts as a new person for the forum's hourly post limit, votes and reports (reports only queue for staff). Before a wide release, add a Cloudflare rate-limiting rule on `/forum` and `/auth/signup`.
+- **One person can make several accounts.** Nothing checks for that yet.
+- **Nothing is checked before it appears.** Posts go live immediately and stay until staff act on a report, so someone must check `#/staff/reports` regularly.
+- Ratings store only an entry ID, the account's random ID, the stars and a time. Forum posts store what people type plus their nickname and device ID; the app asks people not to post personal details, but it can't stop them.
+
+## Verified profiles (公式プロフィール)
+
+`src/claims.ts`, tables in `migrations/0008_place_claims.sql`. The hospital, school or organiser behind a place claims its profile on the website (`#/place/<id>/claim`), puts a code on its own website, and ManoLink staff decide (`#/staff`). Verified places get a ✓ 公式 mark, an official message, and replies to reviews.
+
+- The code shows that the claimant controls the website, not that the website belongs to the place. **Staff must check that** before approving.
+- Without the website check, contact the place through contact details you found yourself (not ones the claimant gave) and ask for the code.
+- Staff can't decide their own claims, so keep at least two staff accounts if staff also run places.
+
+## Roles (staff and admin)
+
+`src/staff.ts`, column `users.role`: `user`, `staff` or `admin`. Each can do everything the one before it can.
+
+- **Staff** decide reports and profile claims.
+- The **admin** also adds and removes staff, on the website (`#/staff/members`). The change works at once.
+- An admin can only be made or removed in the database, with your own Cloudflare login. Check first that the account exists and belongs to that person:
+
+```powershell
+npx wrangler d1 execute deafinformation-db --remote --command "UPDATE users SET role = 'admin' WHERE username = 'their_user_name'"
+```

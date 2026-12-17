@@ -8,7 +8,7 @@
  *   GET    /auth/me      (Authorization: Bearer <token>)           -> {user}
  *   DELETE /auth/me      {password} (Authorization: Bearer <token>) -> {deleted: true}
  *
- * user is {username, nickname}. Send the token as "Authorization: Bearer <token>" on every request;
+ * user is {username, nickname} (and staff: true, admin: true for ManoLink staff and admins, see staff.ts). Send the token as "Authorization: Bearer <token>" on every request;
  * ratings and forum requests then act as the account (see resolveOwner), whatever deviceId they carry.
  *
  * Passwords are stored as PBKDF2-SHA256 hashes with a random salt. Session tokens are random and only
@@ -17,6 +17,8 @@
  */
 
 import { type Env, DEVICE_ID, error, json } from "./http";
+import { staffTodo } from "./reports";
+import { reservedName, soundsOfficial } from "./names";
 
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 const PASSWORD_MIN = 8;
@@ -27,6 +29,9 @@ const SESSION_SECONDS = 30 * 24 * 3600; // stay signed in for 30 days
 const MAX_FAILED_LOGINS = 10;
 const FAILED_LOGIN_WINDOW = 15 * 60;
 
+/** Each role can do everything the one before it can (see staff.ts). */
+export type Role = "user" | "staff" | "admin";
+
 interface UserRow {
 	id: number;
 	username: string;
@@ -35,6 +40,7 @@ interface UserRow {
 	salt: string;
 	iterations: number;
 	owner_id: string;
+	role: Role;
 }
 
 export async function handleAuth(request: Request, env: Env, parts: string[]): Promise<Response> {
@@ -46,7 +52,9 @@ export async function handleAuth(request: Request, env: Env, parts: string[]): P
 	if (action === "logout" && method === "POST") return logout(env, request);
 	if (action === "me" && method === "GET") {
 		const s = await session(request, env);
-		return s.user ? json({ user: publicUser(s.user) }) : unauthorized("session_expired");
+		if (!s.user) return unauthorized("session_expired");
+		// Staff also get how many reports and claims are waiting
+		return json({ user: { ...publicUser(s.user), ...(isStaff(s.user) ? { todo: await staffTodo(env) } : {}) } });
 	}
 	if (action === "me" && method === "DELETE") return deleteAccount(env, request);
 	return error(405, "Method not allowed");
@@ -100,6 +108,8 @@ async function signup(env: Env, input: Record<string, unknown> | null): Promise<
 	if (typeof username !== "string" || !USERNAME.test(username)) return error(400, "Invalid username", "bad_username");
 	if (typeof password !== "string" || password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return error(400, "Invalid password", "bad_password");
 	if (!nickname || nickname.length > NICKNAME_MAX) return error(400, "Invalid nickname", "bad_nickname");
+	// Nobody is staff yet when signing up: staff accounts start with an ordinary name
+	if (soundsOfficial(username) || soundsOfficial(nickname)) return reservedName();
 
 	if (await env.DB.prepare(`SELECT 1 FROM users WHERE username = ?1`).bind(username).first()) {
 		return error(409, "That username is taken", "username_taken");
@@ -164,7 +174,8 @@ async function logout(env: Env, request: Request): Promise<Response> {
 	return json({ ok: true });
 }
 
-/** Deletes the account and signs it out everywhere. Posts stay (under the nickname), no longer linked to anyone. */
+/** Deletes the account and signs it out everywhere. Posts stay (under the nickname), no longer linked to anyone.
+ * Verified profiles (claims) and their replies are removed. */
 async function deleteAccount(env: Env, request: Request): Promise<Response> {
 	const s = await session(request, env);
 	if (!s.user) return unauthorized("session_expired");
@@ -173,6 +184,8 @@ async function deleteAccount(env: Env, request: Request): Promise<Response> {
 		return error(401, "Wrong password", "bad_password");
 	}
 	await env.DB.batch([
+		env.DB.prepare(`DELETE FROM review_replies WHERE claim_id IN (SELECT id FROM place_claims WHERE owner_id = ?1)`).bind(s.user.owner_id),
+		env.DB.prepare(`DELETE FROM place_claims WHERE owner_id = ?1`).bind(s.user.owner_id),
 		env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?1`).bind(s.user.id),
 		env.DB.prepare(`DELETE FROM users WHERE id = ?1`).bind(s.user.id),
 	]);
@@ -189,10 +202,13 @@ async function newSession(env: Env, userId: number): Promise<string> {
 	return token;
 }
 
-/** The signed-in account for this request, or null (used by events.ts). */
-export async function signedInUser(request: Request, env: Env): Promise<{ owner_id: string; nickname: string } | null> {
+/** The signed-in account for this request, or null (used by events.ts, reviews.ts and claims.ts). */
+export async function signedInUser(request: Request, env: Env): Promise<{ owner_id: string; nickname: string; role: Role } | null> {
 	return (await session(request, env)).user;
 }
+
+/** Staff, and admins, who can do all that staff can. */
+export const isStaff = (user: { role: Role }): boolean => user.role === "staff" || user.role === "admin";
 
 /** The signed-in user for this request, if any. tokenSent tells a missing token from an invalid one. */
 async function session(request: Request, env: Env): Promise<{ tokenSent: boolean; user: UserRow | null }> {
@@ -216,7 +232,7 @@ function unauthorized(code: "session_expired" | "login_required"): Response {
 }
 
 function publicUser(u: UserRow) {
-	return { username: u.username, nickname: u.nickname };
+	return { username: u.username, nickname: u.nickname, ...(isStaff(u) ? { staff: true } : {}), ...(u.role === "admin" ? { admin: true } : {}) };
 }
 
 // ---------- Passwords and crypto ----------

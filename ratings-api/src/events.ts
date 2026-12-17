@@ -14,6 +14,7 @@
 
 import { type Env, error, json } from "./http";
 import { signedInUser } from "./auth";
+import { refuseReserved, usesBrand } from "./names";
 
 /** Must match EventCategories in the app (DeafInformation/Models/EventCategory.cs). */
 const CATEGORIES = ["sign-language", "social", "cultural", "experience"];
@@ -64,6 +65,8 @@ async function create(request: Request, env: Env): Promise<Response> {
 	try {
 		const title = text("title", true)!;
 		const organizer = text("organizer", true)!;
+		const reserved = await refuseReserved(request, env, organizer, usesBrand);
+		if (reserved) return reserved;
 		const description = text("description", false) ?? "";
 		const link = text("url", false);
 		if (link && !/^https?:\/\/[^\s]+$/.test(link)) throw new BadInput("url");

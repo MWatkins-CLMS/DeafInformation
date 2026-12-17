@@ -14,7 +14,7 @@
 import { h, mount, statusBanner, starButtons, averageText, jpDateTime, chipRow } from "../ui.js";
 import { DATA } from "../data.js";
 import { PLACE_LOCATIONS } from "../place-locations.js";
-import { userEvents, currentUser } from "../api.js";
+import { userEvents, claims, currentUser } from "../api.js";
 import { tapStar, loadRatings } from "./rated.js";
 import { prefectureOf, passesRating } from "./filters.js";
 import { fold } from "./search.js";
@@ -65,6 +65,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	// ---- filter state ----
 	const startKind = { clinic: "clinic", school: "school", event: "event", career: "career" }[type] ?? null;
 	let summaries = {};
+	let verified = new Set(); // places with a ✓ 公式 profile
 	let bounds = null;
 	let selectedId = null;
 	let words = [];
@@ -318,14 +319,15 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		class: "card event place", "data-id": p.id, "aria-current": p.id === selectedId ? "true" : null,
 		onclick: (ev) => { if (!ev.target.closest(".star, a, button")) select(p.id, true); },
 	});
+	const officialMark = (p) => (verified.has(p.id) ? h("span", { class: "official-mark", title: "この場所の関係者であることを、マノリンクが確認しました" }, "✓ 公式") : null);
 	const where = (p) => (p.approx ? h("span", { class: "small muted" }, "（地図はおおよその場所）") : null);
 
 	/** 医療 / 学校 card. */
 	function ratedCard(p) {
 		const c = p.item, s = summaries[p.id], k = KINDS[p.kind];
 		const lines = p.kind === "clinic"
-			? [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name)), h("div", { style: "font-style:italic" }, c.doctor), h("div", {}, c.location, where(p))]
-			: [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name)), h("div", { style: "font-style:italic" }, c.teachers), h("div", {}, c.prefecture + (c.address || ""), where(p))];
+			? [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name), " ", officialMark(p)), h("div", { style: "font-style:italic" }, c.doctor), h("div", {}, c.location, where(p))]
+			: [h("h3", {}, h("a", { href: placeHref(p.id) }, c.name), " ", officialMark(p)), h("div", { style: "font-style:italic" }, c.teachers), h("div", {}, c.prefecture + (c.address || ""), where(p))];
 		return h("article", cardAttrs(p),
 			lines,
 			h("div", { class: "rating-line" }, k.ratingLabel, k.ratingLabel ? "　" : "", averageText(s?.average ?? 0, s?.count ?? 0)),
@@ -342,7 +344,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 		const e = p.item, s = summaries[p.id];
 		const place = e.venue ? `${e.venue}（${e.prefecture}${e.address ?? ""}）` : `${e.prefecture}${e.address ?? ""}`;
 		return h("article", cardAttrs(p),
-			h("h3", {}, h("a", { href: placeHref(p.id) }, e.title)),
+			h("h3", {}, h("a", { href: placeHref(p.id) }, e.title), " ", officialMark(p)),
 			h("div", { class: "types" }, e.categories.map((c) => catLabel[c]).filter(Boolean).join("・")),
 			e.hasInterpreter ? h("span", { class: "badge green" }, "手話通訳あり") : null,
 			h("div", { class: "date" }, jpDateTime(e.startsAt)),
@@ -444,5 +446,6 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 	loadLeaflet().then(() => requestAnimationFrame(() => requestAnimationFrame(initMap)))
 		.catch(() => status.show("地図を読み込めませんでした。インターネット接続を確認して、ページを読み込み直してください。"));
 	loadRatings(status).then((s) => { summaries = s; apply(); });
+	claims.verified().then((ids) => { verified = new Set(ids); if (ids.length) apply(); }, () => { /* just no ✓ marks */ });
 	return page;
 }

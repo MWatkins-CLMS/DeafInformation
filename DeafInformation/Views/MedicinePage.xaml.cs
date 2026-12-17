@@ -35,6 +35,7 @@ public partial class MedicinePage : ContentPage
 	}
 
 	// Called when one of the five stars is tapped. The star's number (1-5) arrives as the CommandParameter.
+	// Rating needs an account, so signed-out people are offered the login page instead.
 	private async void OnStarTapped(object? sender, TappedEventArgs e)
 	{
 		if (sender is not BindableObject { BindingContext: RatedItem item })
@@ -42,8 +43,10 @@ public partial class MedicinePage : ContentPage
 		if (!int.TryParse(e.Parameter?.ToString(), out var star))
 			return;
 
-		var ok = await _ratings.TapStarAsync(item, star);
-		ShowStatus(ok ? null : "評価を送信できませんでした。もう一度お試しください。");
+		if (!await LoginPrompt.EnsureSignedInAsync())
+			return;
+
+		ShowStatus(await _ratings.TapStarAsync(item, star));
 	}
 
 	private void ShowStatus(string? message)

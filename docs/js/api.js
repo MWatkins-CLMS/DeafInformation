@@ -25,12 +25,13 @@ const MESSAGES = {
 const CODE_MESSAGES = {
 	username_taken: "このユーザー名はすでに使われています。別の名前にしてください。",
 	bad_username: "ユーザー名は、半角の英数字と「_」で3〜20文字にしてください。",
+	reserved_name: "「公式」「運営」「スタッフ」「管理者」「マノリンク」など、マノリンクの運営者とまちがえられる名前は使えません。別の名前にしてください。",
 	bad_password: "パスワードは8文字以上にしてください。",
 	bad_nickname: "ニックネームを入力してください（30文字まで）。",
 	bad_login: "ユーザー名またはパスワードが違います。",
 	too_many_attempts: "ログインの失敗が続いたため、しばらくログインできません。15分ほど待ってからお試しください。",
 	session_expired: "ログインの有効期限が切れました。もう一度ログインしてください。",
-	login_required: "ログインの有効期限が切れました。もう一度ログインしてください。",
+	login_required: "ログインが必要です。ログインしてから、もう一度お試しください。",
 	// イベントを作る
 	bad_title: "イベント名を入力してください（100文字まで）。",
 	bad_organizer: "主催者を入力してください（60文字まで）。",
@@ -49,6 +50,31 @@ const CODE_MESSAGES = {
 	bad_scores: "項目ごとの評価を選び直してください。",
 	bad_pros: "「良かった点」を10文字以上、1000文字までで書いてください。",
 	bad_cons: "「気になった点」を10文字以上、1000文字までで書いてください。",
+	own_place: "自分が公式プロフィールを管理している場所には、評価や口コミをつけられません。",
+	review_hidden: "この口コミは、マノリンクのスタッフが確認して非表示にしたため、書き直せません。",
+	post_changed: "投稿の内容や状況が変わりました。ページを読み込み直して、もう一度確認してください。",
+	own_post: "自分の投稿や、自分が関係する場所の口コミは、自分では決められません。",
+	// 公式プロフィール
+	bad_orgName: "名前を入力してください（80文字まで）。",
+	bad_role: "役職・担当を入力してください（60文字まで）。",
+	bad_website: "公式サイトのアドレスは、https:// から始まる、公開されているサイトのものを入力してください。",
+	bad_message: "公式メッセージは500文字までです。",
+	bad_reply: "返信は10文字以上、1000文字までで書いてください。",
+	bad_note: "理由を書いてください。",
+	reply_hidden: "この返信は、マノリンクのスタッフが確認して非表示にしました。",
+	not_verified: "返信できるのは、確認済みの公式アカウントだけです。",
+	claim_exists: "この場所の手続きは、すでに進んでいます。ページを読み込み直してください。",
+	claim_not_found: "この手続きは見つかりませんでした。ページを読み込み直してください。",
+	claim_state: "状況が変わっています。ページを読み込み直してください。",
+	already_verified: "この場所には、すでに別の公式アカウントがあります。先にそちらを取り消してください。",
+	own_claim: "自分の申し込みは、自分では決められません。",
+	admin_only: "この操作は、管理者だけができます。",
+	user_not_found: "このユーザー名のアカウントは見つかりませんでした。",
+	is_admin: "管理者の権限は、このページでは変えられません。",
+	staff_only: "この操作は、マノリンクのスタッフだけができます。",
+	too_many_claims: "1日に申し込める数を超えました。明日またお試しください。",
+	check_wait: "10秒ほど待ってから、もう一度押してください。",
+	code_not_found: "公式サイトに確認コードが見つかりませんでした。コードをのせた場所を確かめてください。のせた直後は、反映まで時間がかかることがあります。",
 	too_many_reviews: "1日に投稿できる口コミは10件までです。明日またお試しください。",
 };
 
@@ -192,4 +218,38 @@ export const reviews = {
 	write: (placeId, review) => request("PUT", `reviews/${q(placeId)}`, review),
 	remove: (id) => request("DELETE", `reviews/${id}`),
 	report: (id, reason) => request("POST", `reviews/${id}/report`, { deviceId: deviceId(), reason }),
+};
+
+// ---- 公式プロフィール: verified owners of places (ratings-api/src/claims.ts) ----
+export const claims = {
+	/** { official: {orgName, website, message, siteVerified, since} | null, mine: claim | null } */
+	forPlace: (placeId) => request("GET", `claims?placeId=${q(placeId)}`),
+	verified: () => request("GET", "claims/verified"),
+	mine: () => request("GET", "claims/mine"),
+	start: (claim) => request("POST", "claims", claim),
+	check: (id) => request("POST", `claims/${id}/check`),
+	submit: (id) => request("POST", `claims/${id}/submit`),
+	setMessage: (id, message) => request("PUT", `claims/${id}`, { message }),
+	remove: (id) => request("DELETE", `claims/${id}`),
+	staff: () => request("GET", "claims/staff"),
+	decide: (id, decision, note) => request("POST", `claims/${id}/decide`, { decision, note }),
+	reply: (reviewId, body) => request("PUT", `reviews/${reviewId}/reply`, { body }),
+	removeReply: (reviewId) => request("DELETE", `reviews/${reviewId}/reply`),
+	reportReply: (reviewId, reason) => request("POST", `reviews/${reviewId}/reply-report`, { deviceId: deviceId(), reason }),
+};
+
+// ---- 通報の確認 (ManoLink staff only, ratings-api/src/reports.ts) ----
+export const reports = {
+	/** { waiting: [post], hidden: [post] } */
+	list: () => request("GET", "reports"),
+	/** decision: "hide", "keep" or "restore" */
+	decide: ({ type, id, version }, decision) => request("POST", "reports/decide", { type, id, version, decision }),
+};
+
+// ---- スタッフの管理 (admin only, ratings-api/src/staff.ts) ----
+export const staff = {
+	/** [{ username, nickname, role: "staff" | "admin" }] */
+	list: () => request("GET", "staff"),
+	/** isStaff: true makes the account staff, false an ordinary user */
+	set: (username, isStaff) => request("POST", "staff", { username, staff: isStaff }),
 };

@@ -293,6 +293,7 @@ public partial class EventListView : ContentView
 	// ---- Ratings ----
 
 	// Called when one of the five stars is tapped. The star's number (1-5) arrives as the CommandParameter.
+	// Rating needs an account, so signed-out people are offered the login page instead.
 	// The list is deliberately NOT re-filtered here, so an event doesn't vanish while the user is rating it.
 	private async void OnStarTapped(object? sender, TappedEventArgs e)
 	{
@@ -301,8 +302,10 @@ public partial class EventListView : ContentView
 		if (!int.TryParse(e.Parameter?.ToString(), out var star))
 			return;
 
-		var ok = await _ratings.TapStarAsync(item, star);
-		ShowStatus(ok ? null : "評価を送信できませんでした。もう一度お試しください。");
+		if (!await LoginPrompt.EnsureSignedInAsync())
+			return;
+
+		ShowStatus(await _ratings.TapStarAsync(item, star));
 	}
 
 	private void ShowStatus(string? message)

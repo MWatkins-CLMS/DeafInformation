@@ -19,10 +19,10 @@ public class ForumService
 	private static HttpClient Http => ApiClient.Http;
 	private static string Device => Uri.EscapeDataString(ApiClient.DeviceId);
 
-	/// <summary>The nickname this device last posted with (remembered so people don't retype it).</summary>
+	/// <summary>The account's nickname, or the one this device last posted with (remembered so people don't retype it).</summary>
 	public static string SavedNickname
 	{
-		get => Preferences.Default.Get(NicknameKey, "");
+		get => AccountService.Current?.Nickname ?? Preferences.Default.Get(NicknameKey, "");
 		set => Preferences.Default.Set(NicknameKey, value.Trim());
 	}
 
@@ -79,8 +79,11 @@ public class ForumService
 	{
 		if (!response.IsSuccessStatusCode)
 		{
+			if (await AccountService.ErrorCodeAsync(response) == "reserved_name")
+				throw new ForumException(AccountService.ReservedName);
 			throw new ForumException(response.StatusCode switch
 			{
+				HttpStatusCode.Unauthorized => "ログインの有効期限が切れました。もう一度お試しください。",
 				HttpStatusCode.TooManyRequests => "短い時間に投稿が多すぎます。しばらくしてからもう一度お試しください。",
 				HttpStatusCode.NotFound => "この投稿は削除されたか、非表示になりました。",
 				HttpStatusCode.Forbidden => "この操作は、質問した人だけができます。",
