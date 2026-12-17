@@ -49,6 +49,8 @@ public class QuestionSummary
     public int HelpfulCount { get; set; }
     public bool Solved { get; set; }
     public bool Mine { get; set; }
+    /// <summary>Carries the ✓ スタッフ mark; only the server decides (ratings-api/src/names.ts).</summary>
+    public bool Staff { get; set; }
 
     public string CategoryLabel => ForumCategories.Label(Category);
     public string MetaText => $"{Nickname}・{ForumText.TimeAgo(CreatedAt)}" + (Mine ? "（あなた）" : "");
@@ -70,6 +72,8 @@ public class QuestionDetail
     public int HelpfulCount { get; set; }
     public bool VotedByMe { get; set; }
     public bool Mine { get; set; }
+    /// <summary>Carries the ✓ スタッフ mark; only the server decides (ratings-api/src/names.ts).</summary>
+    public bool Staff { get; set; }
 
     public string CategoryLabel => ForumCategories.Label(Category);
     public string MetaText => $"{Nickname}・{ForumText.TimeAgo(CreatedAt)}" + (Mine ? "（あなた）" : "");
@@ -87,6 +91,8 @@ public class ForumAnswer
     public int HelpfulCount { get; set; }
     public bool VotedByMe { get; set; }
     public bool Mine { get; set; }
+    /// <summary>Carries the ✓ スタッフ mark; only the server decides (ratings-api/src/names.ts).</summary>
+    public bool Staff { get; set; }
     public bool Accepted { get; set; }
 
     /// <summary>Set by the app: true when this device asked the question, so it may mark this answer as solved.</summary>

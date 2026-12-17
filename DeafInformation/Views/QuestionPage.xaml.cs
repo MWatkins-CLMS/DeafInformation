@@ -56,6 +56,7 @@ public partial class QuestionPage : ContentPage
 		SolvedBadge.IsVisible = q.Solved;
 		TitleLabel.Text = q.Title;
 		QuestionMetaLabel.Text = q.MetaText;
+		QuestionStaffMark.IsVisible = q.Staff;
 		BodyLabel.Text = q.Body;
 		QuestionHelpfulButton.Text = q.HelpfulButtonText;
 		DeleteQuestionButton.IsVisible = q.Mine;
@@ -67,6 +68,7 @@ public partial class QuestionPage : ContentPage
 
 		QuestionSection.IsVisible = true;
 		AnswerForm.IsVisible = true;
+		StaffChoice.IsVisible = AccountService.Current?.Staff == true;
 	}
 
 	// ---- Actions on the question ----
@@ -147,7 +149,7 @@ public partial class QuestionPage : ContentPage
 		SubmitAnswerButton.IsEnabled = false;
 		try
 		{
-			await _forum.AnswerAsync(q.Id, nickname, body);
+			await _forum.AnswerAsync(q.Id, nickname, body, asStaff: StaffChoice.IsVisible && StaffCheckBox.IsChecked);
 			ForumService.SavedNickname = nickname;
 			AnswerEditor.Text = "";
 			ShowAnswerError(null);

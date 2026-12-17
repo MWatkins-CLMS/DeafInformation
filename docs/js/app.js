@@ -15,7 +15,7 @@ import { communityPage, communityNewPage, communityTopicPage } from "./views/com
 import { pageSignSlot } from "./views/sign.js";
 import { placePage, reviewFormPage, savedPage } from "./views/place.js";
 import { claimPage, staffPage } from "./views/claim.js";
-import { staffReportsPage, staffMembersPage } from "./views/staff.js";
+import { staffReportsPage, staffMembersPage, staffPersonPage } from "./views/staff.js";
 import { refreshCounts, newsCount } from "./saved.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
@@ -69,6 +69,7 @@ const ROUTES = [
 	[/^place\/([a-z0-9-]+)\/review$/, null, (m) => reviewFormPage(m[1])],
 	[/^place\/([a-z0-9-]+)\/claim$/, null, (m) => claimPage(m[1])],
 	[/^staff\/reports$/, "通報の確認", () => staffReportsPage()],
+	[/^staff\/members\/(\w+)$/, "スタッフの投稿の履歴", (m) => staffPersonPage(m[1])],
 	[/^staff\/members$/, "スタッフの管理", () => staffMembersPage()],
 	[/^staff$/, "公式プロフィールの確認", () => staffPage()],
 	[/^saved$/, "保存したもの", () => savedPage()],

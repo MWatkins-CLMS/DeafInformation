@@ -797,3 +797,7 @@ video.sign-slot, img.sign-slot { object-fit: contain; }
 .btn[hidden] { display: none; }
 .staff-todo { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #C62828; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .reported-text { padding: 8px 12px; border-radius: 6px; background: var(--subtle-bg); overflow-wrap: anywhere; }
+.staff-mark { display: inline-block; font-size: 12px; font-weight: bold; line-height: 1.5; padding: 0 8px; border-radius: 10px; background: #0B6B3A; color: #fff; white-space: nowrap; }
+.staff-choice { margin: 6px 0; }
+.staff-choice label { font-weight: normal; margin: 0; }
+.claim-page .post-hidden { opacity: .75; border-style: dashed; }

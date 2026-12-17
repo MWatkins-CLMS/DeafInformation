@@ -98,7 +98,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 		if (parts[0] === "staff") {
 			try {
-				return await handleStaff(request, env, parts);
+				return await handleStaff(request, env, parts, url);
 			} catch (e) {
 				console.error("staff error", e);
 				return error(500, "Internal error");

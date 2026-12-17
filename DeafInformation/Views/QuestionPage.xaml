@@ -31,7 +31,11 @@
                            TextColor="White" BackgroundColor="DarkGreen" Padding="6,0"/>
                 </HorizontalStackLayout>
                 <Label x:Name="TitleLabel" FontSize="{StaticResource FontLarge}" FontAttributes="Bold"/>
-                <Label x:Name="QuestionMetaLabel" FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource TextMuted}"/>
+                <HorizontalStackLayout Spacing="6">
+                    <Label x:Name="QuestionStaffMark" IsVisible="False" Text="✓ スタッフ" FontSize="12" FontAttributes="Bold" VerticalOptions="Center"
+                           TextColor="White" BackgroundColor="#0B6B3A" Padding="6,0" SemanticProperties.Description="マノリンクのスタッフの投稿です"/>
+                    <Label x:Name="QuestionMetaLabel" FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource TextMuted}"/>
+                </HorizontalStackLayout>
                 <Label x:Name="BodyLabel" Margin="0,4"/>
                 <HorizontalStackLayout>
                     <Button x:Name="QuestionHelpfulButton" Style="{StaticResource PostAction}" Clicked="OnQuestionHelpfulClicked"/>
@@ -59,7 +63,11 @@
                                 <Label Text="✓ この回答で解決しました" IsVisible="{Binding Accepted}"
                                        FontAttributes="Bold" TextColor="{DynamicResource SolvedText}"/>
                                 <Label Text="{Binding Body}"/>
-                                <Label Text="{Binding MetaText}" FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource TextMuted}"/>
+                                <HorizontalStackLayout Spacing="6">
+                                    <Label IsVisible="{Binding Staff}" Text="✓ スタッフ" FontSize="12" FontAttributes="Bold" VerticalOptions="Center"
+                                           TextColor="White" BackgroundColor="#0B6B3A" Padding="6,0" SemanticProperties.Description="マノリンクのスタッフの投稿です"/>
+                                    <Label Text="{Binding MetaText}" FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource TextMuted}"/>
+                                </HorizontalStackLayout>
                                 <FlexLayout Wrap="Wrap">
                                     <Button Text="{Binding HelpfulButtonText}" Style="{StaticResource PostAction}" Clicked="OnAnswerHelpfulClicked"/>
                                     <Button Text="{Binding AcceptButtonText}" IsVisible="{Binding CanAccept}" Style="{StaticResource PostAction}" Clicked="OnAcceptClicked"/>
@@ -78,6 +86,14 @@
                 <Label FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource NoticeText}"
                        Text="あなたの経験や、うまくいった方法を教えてください。個人がわかる情報は書かないでください。"/>
                 <Entry x:Name="NicknameEntry" Placeholder="ニックネーム" MaxLength="30"/>
+                <!-- Staff only: carry the ✓ スタッフ mark -->
+                <VerticalStackLayout x:Name="StaffChoice" IsVisible="False">
+                    <HorizontalStackLayout Spacing="4">
+                        <CheckBox x:Name="StaffCheckBox" IsChecked="True" SemanticProperties.Description="「スタッフ」の印をつけて投稿する"/>
+                        <Label Text="「✓ スタッフ」の印をつけて投稿する" VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+                    <Label FontSize="{StaticResource FontSmall}" Text="個人として書くときは、外してください。「スタッフ」「公式」など、運営者に聞こえるニックネームには、いつも印がつきます。"/>
+                </VerticalStackLayout>
                 <Editor x:Name="AnswerEditor" Placeholder="回答を書く" MaxLength="5000" HeightRequest="140" AutoSize="TextChanges"/>
                 <Label x:Name="AnswerErrorLabel" IsVisible="False" TextColor="White" BackgroundColor="DarkRed" Padding="8,4"/>
                 <Button x:Name="SubmitAnswerButton" Text="回答を投稿する" Clicked="OnSubmitAnswerClicked"

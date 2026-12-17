@@ -1,6 +1,7 @@
 // 困っている: question-and-answer forum (same server and rules as the app's forum).
 
-import { h, mount, statusBanner, chipRow, timeAgo } from "../ui.js";
+import { h, mount, statusBanner, chipRow, timeAgo, staffMark } from "../ui.js";
+import { staffChoice } from "./staff.js";
 import { forum, savedNickname, ApiError } from "../api.js";
 import { DATA } from "../data.js";
 import { saveButton } from "./place.js";
@@ -9,7 +10,7 @@ import { markSeen } from "../saved.js";
 const CATS = DATA.forumCategories;
 const catLabel = (key) => CATS.find((c) => c.key === key)?.label ?? "その他";
 const REPORT_REASONS = ["個人がわかる情報が書かれている", "嫌がらせ・差別的な内容", "宣伝・スパム", "その他"];
-const meta = (p) => `${p.nickname}・${timeAgo(p.createdAt)}` + (p.mine ? "（あなた）" : "");
+const meta = (p) => [p.nickname, " ", staffMark(p), `・${timeAgo(p.createdAt)}` + (p.mine ? "（あなた）" : "")];
 const errMsg = (e) => (e instanceof ApiError ? e.message : "エラーが起きました。");
 
 // ---------- Question list ----------
@@ -89,6 +90,7 @@ export function questionPage(id) {
 		if (q.board === "community") { location.replace(`#/community/t/${q.id}`); return; } // a コミュニティ post
 		markSeen("trouble", q.id, answers.length);
 		const nick = h("input", { value: savedNickname.get(), maxlength: 30, placeholder: "ニックネーム", "aria-label": "ニックネーム" });
+		const asStaff = staffChoice();
 		const text = h("textarea", { maxlength: 5000, placeholder: "回答を書く", "aria-label": "回答" });
 		const formStatus = statusBanner();
 		const submit = h("button", { class: "btn primary", type: "submit" }, "回答を投稿する");
@@ -121,14 +123,14 @@ export function questionPage(id) {
 					const n = nick.value.trim(), b = text.value.trim();
 					if (!n || !b) { formStatus.show(!n ? "ニックネームを入力してください。" : "回答を入力してください。"); return; }
 					submit.disabled = true;
-					try { await forum.answer(q.id, n, b); savedNickname.set(n); await load(); }
+					try { await forum.answer(q.id, n, b, asStaff.on()); savedNickname.set(n); await load(); }
 					catch (err) { formStatus.show(errMsg(err)); }
 					finally { submit.disabled = false; }
 				},
 			},
 				h("h3", {}, "回答する"),
 				h("p", { class: "notice-text small" }, "あなたの経験や、うまくいった方法を教えてください。個人がわかる情報は書かないでください。"),
-				nick, h("div", { style: "height:8px" }), text, formStatus, h("div", { style: "height:8px" }), submit));
+				nick, asStaff.el, h("div", { style: "height:8px" }), text, formStatus, h("div", { style: "height:8px" }), submit));
 	}
 
 	function report(type, targetId) {
@@ -156,6 +158,7 @@ export function questionPage(id) {
 // ---------- Ask a question ----------
 export function askPage() {
 	const nick = h("input", { id: "ask-nick", value: savedNickname.get(), maxlength: 30, placeholder: "例：たろう" });
+	const asStaff = staffChoice();
 	const cat = h("select", { id: "ask-cat" }, h("option", { value: "" }, "選んでください"), CATS.map((c) => h("option", { value: c.key }, c.label)));
 	const title = h("input", { id: "ask-title", maxlength: 120, placeholder: "例：職場の会議で筆談を断られました" });
 	const text = h("textarea", { id: "ask-body", maxlength: 5000, placeholder: "どんなことがあったか、何を試したか、どうなってほしいかを書くと、答えてもらいやすくなります。" });
@@ -178,14 +181,14 @@ export function askPage() {
 				if (problem) { status.show(problem); return; }
 				submit.disabled = true;
 				try {
-					const { id } = await forum.ask(n, c, t, b);
+					const { id } = await forum.ask(n, c, t, b, undefined, asStaff.on());
 					savedNickname.set(n);
 					location.replace(`#/trouble/q/${id}`); // replace, so "back" returns to the list, not this form
 				} catch (err) { status.show(errMsg(err)); }
 				finally { submit.disabled = false; }
 			},
 		},
-			h("label", { for: "ask-nick" }, "ニックネーム"), nick,
+			h("label", { for: "ask-nick" }, "ニックネーム"), nick, asStaff.el,
 			h("label", { for: "ask-cat" }, "カテゴリー"), cat,
 			h("label", { for: "ask-title" }, "タイトル（何に困っていますか？）"), title,
 			h("label", { for: "ask-body" }, "くわしい内容"), text,

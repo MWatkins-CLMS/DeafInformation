@@ -27,16 +27,28 @@ const REPORTS = `
 	UNION ALL SELECT 'reply', review_id, reason, created_at, resolution, resolved_at FROM reply_reports`;
 
 const POSTS = `
-	SELECT 'question' AS type, id, hidden, created_at AS version, nickname, device_id AS owner, title, body, id AS thread, board, NULL AS place FROM forum_questions
-	UNION ALL SELECT 'answer', a.id, a.hidden, a.created_at, a.nickname, a.device_id, q.title, a.body, q.id, q.board, NULL
+	SELECT 'question' AS type, id, hidden, created_at AS version, nickname, device_id AS owner, title, body, id AS thread, board, NULL AS place, as_staff AS staff FROM forum_questions
+	UNION ALL SELECT 'answer', a.id, a.hidden, a.created_at, a.nickname, a.device_id, q.title, a.body, q.id, q.board, NULL, a.as_staff
 	  FROM forum_answers a JOIN forum_questions q ON q.id = a.question_id
-	UNION ALL SELECT 'review', id, hidden, updated_at, nickname, owner_id, NULL, '良かった点：' || pros || char(10) || '気になった点：' || cons, NULL, NULL, place_id FROM reviews
-	UNION ALL SELECT 'reply', p.review_id, p.hidden, p.updated_at, c.org_name, c.owner_id, NULL, p.body, NULL, NULL, c.place_id
+	UNION ALL SELECT 'review', id, hidden, updated_at, nickname, owner_id, NULL, '良かった点：' || pros || char(10) || '気になった点：' || cons, NULL, NULL, place_id, as_staff FROM reviews
+	UNION ALL SELECT 'reply', p.review_id, p.hidden, p.updated_at, c.org_name, c.owner_id, NULL, p.body, NULL, NULL, c.place_id, 0
 	  FROM review_replies p JOIN place_claims c ON c.id = p.claim_id`;
 
-interface Row {
-	type: string; id: number; version: number; nickname: string; owner: string; title: string | null; body: string;
-	thread: number | null; board: string | null; place: string | null; reason: string; reported_at: number;
+type Row = Post & { reason: string; reported_at: number };
+
+export interface Post {
+	type: string; id: number; hidden: number; version: number; nickname: string; owner: string; title: string | null; body: string;
+	thread: number | null; board: string | null; place: string | null; staff: number;
+}
+
+/** Everything an account wrote that others can see, or that staff hid (not what its author deleted), newest first. For staff.ts. */
+export async function postsBy(env: Env, owner: string): Promise<Post[]> {
+	const { results } = await env.DB.prepare(
+		`SELECT * FROM (${POSTS}) p WHERE p.owner = ?1 AND (p.hidden = 0 OR EXISTS (
+		    SELECT 1 FROM (${REPORTS}) r WHERE r.type = p.type AND r.id = p.id AND r.resolution = 'hide'))
+		  ORDER BY p.version DESC LIMIT 1000`,
+	).bind(owner).all<Post>();
+	return results;
 }
 
 export async function handleReports(request: Request, env: Env, parts: string[]): Promise<Response> {
@@ -78,6 +90,11 @@ async function decide(request: Request, env: Env, staff: string): Promise<Respon
 	let input: Record<string, unknown> | null = null;
 	try { input = await request.json(); } catch { /* checked below */ }
 	const type = String(input?.type), id = Number(input?.id), version = Number(input?.version), decision = input?.decision;
+	return settle(env, staff, type, id, version, decision);
+}
+
+/** Carries out a decision on a post. Also used by the admin's page about one person's posts (staff.ts). */
+export async function settle(env: Env, staff: string, type: string, id: number, version: number, decision: unknown): Promise<Response> {
 	const kind = Object.hasOwn(KINDS, type) ? KINDS[type] : null;
 	if (!kind || !Number.isInteger(id) || !Number.isInteger(version) || !["hide", "keep", "restore"].includes(String(decision))) {
 		return error(400, "Invalid decision");
@@ -107,6 +124,19 @@ async function decide(request: Request, env: Env, staff: string): Promise<Respon
 	await (hide ? resolve("hide", "resolved_at IS NULL") : resolve("keep", "resolution = 'hide'")).run();
 	if (hide && type === "answer") await env.DB.prepare(`UPDATE forum_questions SET accepted_answer_id = NULL WHERE accepted_answer_id = ?1`).bind(id).run();
 	return json({ hidden: hide });
+}
+
+/** The admin hides a post nobody reported: files a report from the admin, then settles it like any other. Used by staff.ts. */
+export async function hideUnreported(env: Env, admin: string, type: string, id: number, version: number): Promise<Response> {
+	const target = type === "question" || type === "answer"
+		? { into: "forum_reports (target_type, target_id, device_id, reason, created_at) VALUES (?3, ?1, ?2,", key: "target_type, target_id, device_id" }
+		: { into: `${type === "reply" ? "reply" : "review"}_reports (review_id, owner_id, reason, created_at) VALUES (?1, ?2,`, key: "review_id, owner_id" };
+	const args = type === "question" || type === "answer" ? [id, admin, type] : [id, admin];
+	await env.DB.prepare(
+		`INSERT INTO ${target.into} '管理者の確認', unixepoch())
+		 ON CONFLICT (${target.key}) DO UPDATE SET resolved_at = NULL, resolved_by = NULL, resolution = NULL`,
+	).bind(...args).run();
+	return settle(env, admin, type, id, version, "hide");
 }
 
 /** Whether staff hid this review (so its author can't bring it back by writing it again). Used by reviews.ts. */

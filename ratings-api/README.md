@@ -76,6 +76,7 @@ Categories: `important` (重要, red), `notice` (お知らせ, default), `update
 The client sends the token as `Authorization: Bearer <token>`. For ratings and forum requests, the server then **replaces the deviceId with the account's own ID** (`users.owner_id`), so the existing handlers need no changes and the account sees the same ratings and posts on every device. At sign-up the account takes the browser's current device ID as its `owner_id`, so what that browser already rated or posted moves into the account. A device ID that belongs to an account can't be used without signing in (401 `login_required`); the website makes a new anonymous ID when you sign out.
 
 - **Names that sound like ManoLink staff are refused** (`reserved_name`, `src/names.ts`): admin, staff, 公式, 運営, マノリンク and disguised forms. This covers user names, and nicknames at sign-up and on every post and review. Event organisers and claimed profiles only can't use ManoLink's own name. Staff and admins may use them.
+- **✓ スタッフ mark:** posts by staff and admins carry it when they choose to post as staff (`asStaff` in the request, a checkbox in the app and website), and always when the name sounds official. Other accounts' `asStaff` is ignored. The mark is stored with the post and stays when its author leaves the staff.
 - User names: letters, numbers and `_`, 3–20 characters, not case-sensitive. Passwords: 8–128 characters.
 - Passwords are stored as PBKDF2-SHA256 hashes (100,000 rounds, random salt). Only a SHA-256 hash of each session token is stored. Sessions last 30 days.
 - After 10 wrong passwords for one user name in 15 minutes, sign-in for that name is refused until the 15 minutes pass.
@@ -145,7 +146,7 @@ The free Workers and D1 plans cover this comfortably.
 `src/staff.ts`, column `users.role`: `user`, `staff` or `admin`. Each can do everything the one before it can.
 
 - **Staff** decide reports and profile claims.
-- The **admin** also adds and removes staff, on the website (`#/staff/members`). The change works at once.
+- The **admin** also adds and removes staff, on the website (`#/staff/members`). The change works at once. The removal form lists everything that person posted, so the admin can hide what shouldn't stay; former staff remain listed for this.
 - An admin can only be made or removed in the database, with your own Cloudflare login. Check first that the account exists and belongs to that person:
 
 ```powershell

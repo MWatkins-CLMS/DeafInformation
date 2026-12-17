@@ -70,6 +70,7 @@ const CODE_MESSAGES = {
 	own_claim: "自分の申し込みは、自分では決められません。",
 	admin_only: "この操作は、管理者だけができます。",
 	user_not_found: "このユーザー名のアカウントは見つかりませんでした。",
+	not_staff: "この人は、スタッフではありません。ページを読み込み直してください。",
 	is_admin: "管理者の権限は、このページでは変えられません。",
 	staff_only: "この操作は、マノリンクのスタッフだけができます。",
 	too_many_claims: "1日に申し込める数を超えました。明日またお試しください。",
@@ -183,8 +184,9 @@ export const forum = {
 		return request("GET", path);
 	},
 	get: (id) => request("GET", `forum/questions/${id}?deviceId=${q(deviceId())}`),
-	ask: (nickname, category, title, body, board) => request("POST", "forum/questions", { deviceId: deviceId(), nickname, category, title, body, board }),
-	answer: (id, nickname, body) => request("POST", `forum/questions/${id}/answers`, { deviceId: deviceId(), nickname, body }),
+	/** asStaff: carry the ✓ スタッフ mark (the server ignores it unless the account is staff). */
+	ask: (nickname, category, title, body, board, asStaff) => request("POST", "forum/questions", { deviceId: deviceId(), nickname, category, title, body, board, asStaff }),
+	answer: (id, nickname, body, asStaff) => request("POST", `forum/questions/${id}/answers`, { deviceId: deviceId(), nickname, body, asStaff }),
 	vote: (targetType, targetId) => request("POST", "forum/votes", { deviceId: deviceId(), targetType, targetId }),
 	accept: (questionId, answerId) => request("POST", `forum/questions/${questionId}/accept`, { deviceId: deviceId(), answerId }),
 	report: (targetType, targetId, reason) => request("POST", "forum/reports", { deviceId: deviceId(), targetType, targetId, reason }),
@@ -248,8 +250,12 @@ export const reports = {
 
 // ---- スタッフの管理 (admin only, ratings-api/src/staff.ts) ----
 export const staff = {
-	/** [{ username, nickname, role: "staff" | "admin" }] */
+	/** [{ username, nickname, role: "staff" | "admin" | "user", removedAt }]; "user" is former staff */
 	list: () => request("GET", "staff"),
 	/** isStaff: true makes the account staff, false an ordinary user */
 	set: (username, isStaff) => request("POST", "staff", { username, staff: isStaff }),
+	/** { username, nickname, role, removedAt, posts: [...] }: everything a staff member, or former one, posted */
+	posts: (username) => request("GET", `staff/posts?username=${q(username)}`),
+	/** Hides one of those posts (hidden: true), or shows it again */
+	setHidden: (username, { type, id, version }, hidden) => request("POST", "staff/posts", { username, type, id, version, hidden }),
 };

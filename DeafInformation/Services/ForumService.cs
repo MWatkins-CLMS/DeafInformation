@@ -39,17 +39,17 @@ public class ForumService
 	public Task<QuestionWithAnswers> GetAsync(int questionId) => Run(async () =>
 		await Read<QuestionWithAnswers>(await Http.GetAsync($"forum/questions/{questionId}?deviceId={Device}")));
 
-	/// <summary>Posts a new question and returns its id.</summary>
-	public Task<int> AskAsync(string nickname, string category, string title, string body) => Run(async () =>
+	/// <summary>Posts a new question and returns its id. asStaff: carry the ✓ スタッフ mark (ignored unless the account is staff).</summary>
+	public Task<int> AskAsync(string nickname, string category, string title, string body, bool asStaff) => Run(async () =>
 	{
 		var response = await Http.PostAsJsonAsync("forum/questions",
-			new { deviceId = ApiClient.DeviceId, nickname, category, title, body });
+			new { deviceId = ApiClient.DeviceId, nickname, category, title, body, asStaff });
 		return (await Read<IdResult>(response)).Id;
 	});
 
-	public Task AnswerAsync(int questionId, string nickname, string body) => Run(async () =>
+	public Task AnswerAsync(int questionId, string nickname, string body, bool asStaff) => Run(async () =>
 		await Read<IdResult>(await Http.PostAsJsonAsync($"forum/questions/{questionId}/answers",
-			new { deviceId = ApiClient.DeviceId, nickname, body })));
+			new { deviceId = ApiClient.DeviceId, nickname, body, asStaff })));
 
 	/// <summary>Toggles this device's 役に立った vote on a question or answer.</summary>
 	public Task ToggleHelpfulAsync(string targetType, int targetId) => Run(async () =>

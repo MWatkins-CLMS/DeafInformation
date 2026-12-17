@@ -14,7 +14,7 @@
 
 import { type Env, error, json } from "./http";
 import { signedInUser } from "./auth";
-import { refuseReserved, usesBrand } from "./names";
+import { checkName, soundsOfficial, usesBrand } from "./names";
 
 /** Must match EventCategories in the app (DeafInformation/Models/EventCategory.cs). */
 const CATEGORIES = ["sign-language", "social", "cultural", "experience"];
@@ -24,7 +24,7 @@ const LIMITS = { title: 100, organizer: 60, venue: 60, address: 100, description
 const MAX_EVENTS_PER_DAY = 10; // per account
 
 interface Row {
-	id: number; owner_id: string; nickname: string; title: string; organizer: string; categories: string;
+	id: number; owner_id: string; nickname: string; as_staff: number; title: string; organizer: string; categories: string;
 	has_interpreter: number; starts_at: string; online: number; prefecture: string | null; address: string | null;
 	venue: string | null; lat: number | null; lon: number | null; description: string; url: string | null;
 }
@@ -65,8 +65,9 @@ async function create(request: Request, env: Env): Promise<Response> {
 	try {
 		const title = text("title", true)!;
 		const organizer = text("organizer", true)!;
-		const reserved = await refuseReserved(request, env, organizer, usesBrand);
-		if (reserved) return reserved;
+		// The mark goes on the poster's nickname, when that or the organiser sounds like ManoLink
+		const name = await checkName(request, env, organizer, soundsOfficial(user.nickname), usesBrand);
+		if (name.refused) return name.refused;
 		const description = text("description", false) ?? "";
 		const link = text("url", false);
 		if (link && !/^https?:\/\/[^\s]+$/.test(link)) throw new BadInput("url");
@@ -102,11 +103,11 @@ async function create(request: Request, env: Env): Promise<Response> {
 
 		const row = await env.DB.prepare(
 			`INSERT INTO user_events (owner_id, nickname, title, organizer, categories, has_interpreter, starts_at, online,
-			                          prefecture, address, venue, lat, lon, description, url, created_at)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, unixepoch())
+			                          prefecture, address, venue, lat, lon, description, url, as_staff, created_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, unixepoch())
 			 RETURNING *`,
 		).bind(user.owner_id, user.nickname, title, organizer, categories.join(","), input.hasInterpreter === true ? 1 : 0, startsAt,
-			online ? 1 : 0, prefecture, address, venue, lat, lon, description, link).first<Row>();
+			online ? 1 : 0, prefecture, address, venue, lat, lon, description, link, name.asStaff).first<Row>();
 		return json(toEvent(row!, user.owner_id), 201);
 	} catch (e) {
 		if (e instanceof BadInput) return error(400, `Invalid ${e.field}`, `bad_${e.field}`);
@@ -126,7 +127,7 @@ function toEvent(r: Row, ownerId: string) {
 		id: `user-event-${r.id}`, title: r.title, organizer: r.organizer, categories: r.categories.split(","),
 		hasInterpreter: r.has_interpreter === 1, startsAt: r.starts_at, online: r.online === 1,
 		venue: r.venue, prefecture: r.online ? "オンライン" : r.prefecture, address: r.address, lat: r.lat, lon: r.lon,
-		description: r.description, url: r.url, postedBy: r.nickname, mine: !!ownerId && r.owner_id === ownerId,
+		description: r.description, url: r.url, postedBy: r.nickname, staff: r.as_staff === 1, mine: !!ownerId && r.owner_id === ownerId,
 	};
 }
 

@@ -5,8 +5,11 @@ using System.Text.RegularExpressions;
 
 namespace DeafInformation.Services;
 
-/// <summary>The signed-in account. Username is for signing in; Nickname is what others see.</summary>
-public record AccountUser(string Username, string Nickname);
+/// <summary>
+/// The signed-in account. Username is for signing in; Nickname is what others see. Staff: ManoLink staff or admin,
+/// used only to show staff options (the server checks the account itself).
+/// </summary>
+public record AccountUser(string Username, string Nickname, bool Staff = false);
 
 /// <summary>An account request failed; Message is already written for the user (in Japanese).</summary>
 public class AccountException(string message) : Exception(message);
@@ -72,6 +75,30 @@ public static partial class AccountService
 		await SendAsync(new HttpRequestMessage(HttpMethod.Delete, "auth/me") { Content = JsonContent.Create(new { password }) });
 		EndSession();
 	}
+
+	/// <summary>Asks the server for the account again (it may have become staff, or stopped being so). Quiet when that fails.</summary>
+	public static async Task RefreshAsync()
+	{
+		await LoadAsync();
+		var token = Token;
+		if (token is null)
+			return;
+		try
+		{
+			using var response = await ApiClient.Http.GetAsync("auth/me");
+			if (response.IsSuccessStatusCode && await response.Content.ReadFromJsonAsync<MeResult>() is { } me && token == Token)
+			{
+				Current = me.User;
+				Preferences.Default.Set(UserKey, JsonSerializer.Serialize(me.User));
+			}
+		}
+		catch (Exception ex) when (ApiClient.IsNetworkError(ex))
+		{
+			// Keep what we know
+		}
+	}
+
+	private record MeResult(AccountUser User);
 
 	/// <summary>
 	/// Signed out (by the user, or because the session expired). The device also gets a new anonymous ID,

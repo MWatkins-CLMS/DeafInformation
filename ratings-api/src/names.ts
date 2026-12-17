@@ -80,11 +80,19 @@ export function usesBrand(name: string): boolean {
 	return contains(name, BRAND);
 }
 
-/** The refusal when someone who isn't staff uses a reserved name; null when the name is fine. */
-export async function refuseReserved(request: Request, env: Env, name: unknown, reserved = soundsOfficial): Promise<Response | null> {
-	if (typeof name !== "string" || name.length > 200 || !reserved(name)) return null; // too long: refused by its own limit
+/**
+ * Checks the name on a post. refused: someone who isn't staff used a reserved name. Otherwise asStaff says whether the
+ * post carries the ✓ スタッフ mark: staff and admins get it when they ask for it (asked), and always with a reserved
+ * name, so an official-sounding name without the mark is never genuine. Only the account's role counts, at the time of
+ * writing: the mark is stored with the post and stays if the author later leaves the staff.
+ */
+export async function checkName(request: Request, env: Env, name: unknown, asked: unknown = false, reserved = soundsOfficial):
+	Promise<{ refused: Response } | { refused: null; asStaff: 0 | 1 }> {
+	const official = typeof name === "string" && name.length <= 200 && reserved(name); // longer: refused by its own limit
+	if (!official && asked !== true) return { refused: null, asStaff: 0 };
 	const user = await signedInUser(request, env);
-	return user && isStaff(user) ? null : reservedName();
+	if (user && isStaff(user)) return { refused: null, asStaff: 1 };
+	return official ? { refused: reservedName() } : { refused: null, asStaff: 0 };
 }
 
 export const reservedName = (): Response => error(400, "That name is reserved for ManoLink staff", "reserved_name");

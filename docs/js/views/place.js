@@ -7,7 +7,7 @@
 // reviewer confirms, the 個人の感想です label on each review and the 通報 button, this keeps reviews balanced
 // and lowers the risk of defamation (名誉毀損).
 
-import { h, mount, statusBanner, pageHeader, starButtons, averageText, jpDateTime, jpDate, timeAgo, chipRow } from "../ui.js";
+import { h, mount, statusBanner, pageHeader, starButtons, averageText, jpDateTime, jpDate, timeAgo, chipRow, staffMark } from "../ui.js";
 import { DATA } from "../data.js";
 import { reviews, claims, userEvents, currentUser, savedNickname } from "../api.js";
 import { tapStar, loadRatings } from "./rated.js";
@@ -201,7 +201,7 @@ export async function placePage(id) {
 			h("div", { class: "review-top" },
 				h("span", { class: "review-stars", "aria-label": `5点中${r.stars}点` }, starText(r.stars)),
 				h("span", { class: "review-label" }, "個人の感想です")),
-			h("div", { class: "muted small" }, h("span", { "data-no-furigana": "" }, r.nickname), "　",
+			h("div", { class: "muted small" }, h("span", { "data-no-furigana": "" }, r.nickname), " ", staffMark(r), "　",
 				r.visited ? `${r.visited.replace("-", "年").replace(/^(\d+)年0?(\d+)$/, "$1年$2月")}に利用　` : "",
 				`投稿：${timeAgo(r.updatedAt)}`, r.updatedAt !== r.createdAt ? "（書き直し）" : ""),
 			scoreChips.length ? h("ul", { class: "review-scores small" }, scoreChips.map(([k, v]) => h("li", {}, `${labels[k]} ${v}`))) : null,

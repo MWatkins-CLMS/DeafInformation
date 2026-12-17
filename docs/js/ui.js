@@ -105,3 +105,6 @@ export function arrangeTiles() {
 		t.style.setProperty("--cols", tileColumns(t.children.length, max));
 	}
 }
+
+/** ✓ スタッフ, after the name on a post by ManoLink staff. Only the server sets post.staff (ratings-api/src/names.ts). */
+export const staffMark = (post) => (post.staff ? h("span", { class: "staff-mark", title: "マノリンクのスタッフの投稿です" }, "✓ スタッフ") : null);

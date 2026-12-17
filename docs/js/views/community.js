@@ -6,7 +6,8 @@
 //   #/community/new        start a topic
 //   #/community/t/<id>     one topic with its comments
 
-import { h, mount, statusBanner, chipRow, timeAgo } from "../ui.js";
+import { h, mount, statusBanner, chipRow, timeAgo, staffMark } from "../ui.js";
+import { staffChoice } from "./staff.js";
 import { forum, savedNickname, ApiError } from "../api.js";
 import { signSlot, signBackground } from "./sign.js";
 import { saveButton } from "./place.js";
@@ -22,7 +23,7 @@ export const COMMUNITY_CATEGORIES = [
 ];
 const catLabel = (key) => COMMUNITY_CATEGORIES.find((c) => c.key === key)?.label ?? "その他";
 const REPORT_REASONS = ["個人がわかる情報が書かれている", "嫌がらせ・差別的な内容", "宣伝・スパム", "その他"];
-const meta = (p) => `${p.nickname}・${timeAgo(p.createdAt)}` + (p.mine ? "（あなた）" : "");
+const meta = (p) => [p.nickname, " ", staffMark(p), `・${timeAgo(p.createdAt)}` + (p.mine ? "（あなた）" : "")];
 const errMsg = (e) => (e instanceof ApiError ? e.message : "エラーが起きました。");
 
 // ---------- Topics ----------
@@ -72,6 +73,7 @@ export function communityPage(initialSearch) {
 // ---------- Start a topic ----------
 export function communityNewPage() {
 	const nick = h("input", { id: "topic-nick", value: savedNickname.get(), maxlength: 30, placeholder: "例：たろう" });
+	const asStaff = staffChoice();
 	const cat = h("select", { id: "topic-cat" }, h("option", { value: "" }, "選んでください"), COMMUNITY_CATEGORIES.map((c) => h("option", { value: c.key }, c.label)));
 	const title = h("input", { id: "topic-title", maxlength: 120, placeholder: "例：10年後、手話通訳はAIに変わると思いますか？" });
 	const text = h("textarea", { id: "topic-body", maxlength: 5000, placeholder: "あなたの考えや、話し合いたいことを書いてください。理由や体験があると、話が広がります。" });
@@ -96,14 +98,14 @@ export function communityNewPage() {
 				if (problem) { status.show(problem); return; }
 				submit.disabled = true;
 				try {
-					const { id } = await forum.ask(n, c, t, b, BOARD);
+					const { id } = await forum.ask(n, c, t, b, BOARD, asStaff.on());
 					savedNickname.set(n);
 					location.replace(`#/community/t/${id}`);
 				} catch (err) { status.show(errMsg(err)); }
 				finally { submit.disabled = false; }
 			},
 		},
-			h("label", { for: "topic-nick" }, "ニックネーム"), nick,
+			h("label", { for: "topic-nick" }, "ニックネーム"), nick, asStaff.el,
 			h("label", { for: "topic-cat" }, "カテゴリー"), cat,
 			h("label", { for: "topic-title" }, "タイトル（何について話したいですか？）"), title,
 			h("label", { for: "topic-body" }, "内容"), text,
@@ -140,6 +142,7 @@ export function communityTopicPage(id) {
 		document.title = `${t.title} | マノリンク`;
 		markSeen("community", t.id, comments.length);
 		const nick = h("input", { value: savedNickname.get(), maxlength: 30, placeholder: "ニックネーム", "aria-label": "ニックネーム" });
+		const asStaff = staffChoice();
 		const text = h("textarea", { maxlength: 5000, placeholder: "あなたの考えを書く", "aria-label": "コメント" });
 		const formStatus = statusBanner();
 		const submit = h("button", { class: "btn primary", type: "submit" }, "コメントする");
@@ -167,14 +170,14 @@ export function communityTopicPage(id) {
 					const n = nick.value.trim(), b = text.value.trim();
 					if (!n || !b) { formStatus.show(!n ? "ニックネームを入力してください。" : "コメントを入力してください。"); return; }
 					submit.disabled = true;
-					try { await forum.answer(t.id, n, b); savedNickname.set(n); await load(); }
+					try { await forum.answer(t.id, n, b, asStaff.on()); savedNickname.set(n); await load(); }
 					catch (err) { formStatus.show(errMsg(err)); }
 					finally { submit.disabled = false; }
 				},
 			},
 				h("h3", {}, "コメントする"),
 				h("p", { class: "notice-text small" }, "ちがう意見も大切に。個人がわかる情報は書かないでください。"),
-				nick, h("div", { style: "height:8px" }), text, formStatus, h("div", { style: "height:8px" }), submit));
+				nick, asStaff.el, h("div", { style: "height:8px" }), text, formStatus, h("div", { style: "height:8px" }), submit));
 	}
 
 	function report(type, targetId) {

@@ -13,6 +13,7 @@ public partial class AskQuestionPage : ContentPage
 		InitializeComponent();
 		CategoryPicker.ItemsSource = ForumCategories.All.Select(c => c.Label).ToList();
 		NicknameEntry.Text = ForumService.SavedNickname;
+		StaffChoice.IsVisible = AccountService.Current?.Staff == true;
 	}
 
 	private async void OnSubmitClicked(object? sender, EventArgs e)
@@ -37,7 +38,7 @@ public partial class AskQuestionPage : ContentPage
 		try
 		{
 			var category = ForumCategories.All[CategoryPicker.SelectedIndex].Key;
-			var id = await _forum.AskAsync(nickname, category, title, body);
+			var id = await _forum.AskAsync(nickname, category, title, body, asStaff: StaffChoice.IsVisible && StaffCheckBox.IsChecked);
 			ForumService.SavedNickname = nickname;
 
 			// Replace this form with the new question, so "back" returns to the list rather than the form.

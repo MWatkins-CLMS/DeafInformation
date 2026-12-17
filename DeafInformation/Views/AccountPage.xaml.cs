@@ -24,6 +24,8 @@ public partial class AccountPage : ContentPage
 		base.OnAppearing();
 		await AccountService.LoadAsync();
 		Refresh();
+		await AccountService.RefreshAsync();
+		Refresh();
 	}
 
 	private void Refresh()

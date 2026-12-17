@@ -6,21 +6,23 @@
  * are for 困っている (board=trouble), so the app is unchanged.
  *
  *   GET    /forum/questions?deviceId=&board=&category=&q=&sort=new|helpful|unanswered&offset=
- *   POST   /forum/questions                    {deviceId, nickname, board, category, title, body}
+ *   POST   /forum/questions                    {deviceId, nickname, board, category, title, body, asStaff?}
  *   GET    /forum/questions/<id>?deviceId=      -> question with its answers
  *   DELETE /forum/questions/<id>?deviceId=      -> author removes their own question
- *   POST   /forum/questions/<id>/answers        {deviceId, nickname, body}
+ *   POST   /forum/questions/<id>/answers        {deviceId, nickname, body, asStaff?}
  *   POST   /forum/questions/<id>/accept         {deviceId, answerId}   (answerId null to un-mark)
  *   DELETE /forum/answers/<id>?deviceId=        -> author removes their own answer
  *   POST   /forum/votes                         {deviceId, targetType, targetId}  (toggles 役に立った)
  *   POST   /forum/reports                       {deviceId, targetType, targetId, reason}
+ *
+ * Posts come back with staff: true when they carry the ✓ スタッフ mark (names.ts).
  *
  * Safety: reported posts are checked by ManoLink staff, who decide whether to hide them (reports.ts), and each device
  * may only post a limited number of questions/answers per hour.
  */
 
 import { type Env, DEVICE_ID, error, json } from "./http";
-import { refuseReserved } from "./names";
+import { checkName } from "./names";
 
 export const CATEGORIES = [
 	"discrimination", // 差別・偏見
@@ -61,13 +63,15 @@ export async function handleForum(request: Request, env: Env, parts: string[], u
 		if (id === undefined && method === "GET") return listQuestions(env, url);
 		if (id === undefined && method === "POST") {
 			const input = await body(request);
-			return (await refuseReserved(request, env, input?.nickname)) ?? createQuestion(env, input);
+			const name = await checkName(request, env, input?.nickname, input?.asStaff);
+			return name.refused ?? createQuestion(env, input, name.asStaff);
 		}
 		if (id !== undefined && sub === undefined && method === "GET") return getQuestion(env, id, url.searchParams.get("deviceId"));
 		if (id !== undefined && sub === undefined && method === "DELETE") return deleteOwn(env, "question", id, url.searchParams.get("deviceId"));
 		if (id !== undefined && sub === "answers" && method === "POST") {
 			const input = await body(request);
-			return (await refuseReserved(request, env, input?.nickname)) ?? createAnswer(env, id, input);
+			const name = await checkName(request, env, input?.nickname, input?.asStaff);
+			return name.refused ?? createAnswer(env, id, input, name.asStaff);
 		}
 		if (id !== undefined && sub === "accept" && method === "POST") return acceptAnswer(env, id, await body(request));
 	}
@@ -118,6 +122,7 @@ async function listQuestions(env: Env, url: URL): Promise<Response> {
 		        (SELECT COUNT(*) FROM forum_answers a WHERE a.question_id = q.id AND a.hidden = 0) AS answerCount,
 		        (SELECT COUNT(*) FROM forum_votes v WHERE v.target_type = 'question' AND v.target_id = q.id) AS helpfulCount,
 		        q.accepted_answer_id IS NOT NULL AS solved,
+		        q.as_staff AS staff,
 		        q.device_id = ?1 AS mine
 		   FROM forum_questions q
 		  WHERE ${where.join(" AND ")}
@@ -129,7 +134,7 @@ async function listQuestions(env: Env, url: URL): Promise<Response> {
 	return json(results.map(toBooleans));
 }
 
-async function createQuestion(env: Env, input: Record<string, unknown> | null): Promise<Response> {
+async function createQuestion(env: Env, input: Record<string, unknown> | null, asStaff: 0 | 1): Promise<Response> {
 	if (!input) return error(400, "Body must be JSON");
 	const device = validDevice(input.deviceId);
 	if (!device) return error(400, "Invalid deviceId");
@@ -148,10 +153,10 @@ async function createQuestion(env: Env, input: Record<string, unknown> | null): 
 	}
 
 	const row = await env.DB.prepare(
-		`INSERT INTO forum_questions (device_id, nickname, category, title, body, board, created_at)
-		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, unixepoch()) RETURNING id`,
+		`INSERT INTO forum_questions (device_id, nickname, category, title, body, board, as_staff, created_at)
+		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, unixepoch()) RETURNING id`,
 	)
-		.bind(device, nickname, input.category, title, bodyText, board)
+		.bind(device, nickname, input.category, title, bodyText, board, asStaff)
 		.first<{ id: number }>();
 	return json({ id: row!.id }, 201);
 }
@@ -163,6 +168,7 @@ async function getQuestion(env: Env, id: number, deviceIdParam: string | null): 
 		        q.accepted_answer_id AS acceptedAnswerId,
 		        (SELECT COUNT(*) FROM forum_votes v WHERE v.target_type = 'question' AND v.target_id = q.id) AS helpfulCount,
 		        EXISTS (SELECT 1 FROM forum_votes v WHERE v.target_type = 'question' AND v.target_id = q.id AND v.device_id = ?2) AS votedByMe,
+		        q.as_staff AS staff,
 		        q.device_id = ?2 AS mine
 		   FROM forum_questions q
 		  WHERE q.id = ?1 AND q.hidden = 0`,
@@ -175,6 +181,7 @@ async function getQuestion(env: Env, id: number, deviceIdParam: string | null): 
 		`SELECT a.id, a.nickname, a.body, a.created_at AS createdAt,
 		        (SELECT COUNT(*) FROM forum_votes v WHERE v.target_type = 'answer' AND v.target_id = a.id) AS helpfulCount,
 		        EXISTS (SELECT 1 FROM forum_votes v WHERE v.target_type = 'answer' AND v.target_id = a.id AND v.device_id = ?2) AS votedByMe,
+		        a.as_staff AS staff,
 		        a.device_id = ?2 AS mine,
 		        a.id = ?3 AS accepted
 		   FROM forum_answers a
@@ -189,7 +196,7 @@ async function getQuestion(env: Env, id: number, deviceIdParam: string | null): 
 
 // ---------- Answers ----------
 
-async function createAnswer(env: Env, questionId: number, input: Record<string, unknown> | null): Promise<Response> {
+async function createAnswer(env: Env, questionId: number, input: Record<string, unknown> | null, asStaff: 0 | 1): Promise<Response> {
 	if (!input) return error(400, "Body must be JSON");
 	const device = validDevice(input.deviceId);
 	if (!device) return error(400, "Invalid deviceId");
@@ -204,10 +211,10 @@ async function createAnswer(env: Env, questionId: number, input: Record<string, 
 	}
 
 	const row = await env.DB.prepare(
-		`INSERT INTO forum_answers (question_id, device_id, nickname, body, created_at)
-		 VALUES (?1, ?2, ?3, ?4, unixepoch()) RETURNING id`,
+		`INSERT INTO forum_answers (question_id, device_id, nickname, body, as_staff, created_at)
+		 VALUES (?1, ?2, ?3, ?4, ?5, unixepoch()) RETURNING id`,
 	)
-		.bind(questionId, device, nickname, bodyText)
+		.bind(questionId, device, nickname, bodyText, asStaff)
 		.first<{ id: number }>();
 	return json({ id: row!.id }, 201);
 }
@@ -349,7 +356,7 @@ async function recentPosts(env: Env, tableName: "forum_questions" | "forum_answe
 /** SQLite returns 0/1 for boolean expressions; turn the known flag columns into real booleans. */
 function toBooleans<T extends Record<string, unknown>>(row: T): T {
 	const out: Record<string, unknown> = { ...row };
-	for (const key of ["solved", "mine", "votedByMe", "accepted"]) {
+	for (const key of ["solved", "mine", "staff", "votedByMe", "accepted"]) {
 		if (key in out) out[key] = out[key] === 1 || out[key] === true;
 	}
 	return out as T;

@@ -19,6 +19,14 @@
 
             <Label Text="ニックネーム" FontAttributes="Bold" Margin="0,8,0,0"/>
             <Entry x:Name="NicknameEntry" Placeholder="例：たろう" MaxLength="30"/>
+            <!-- Staff only: carry the ✓ スタッフ mark -->
+            <VerticalStackLayout x:Name="StaffChoice" IsVisible="False">
+                <HorizontalStackLayout Spacing="4">
+                    <CheckBox x:Name="StaffCheckBox" IsChecked="True" SemanticProperties.Description="「スタッフ」の印をつけて投稿する"/>
+                    <Label Text="「✓ スタッフ」の印をつけて投稿する" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+                <Label FontSize="{StaticResource FontSmall}" Text="個人として書くときは、外してください。「スタッフ」「公式」など、運営者に聞こえるニックネームには、いつも印がつきます。"/>
+            </VerticalStackLayout>
 
             <Label Text="カテゴリー" FontAttributes="Bold" Margin="0,8,0,0"/>
             <Picker x:Name="CategoryPicker" Title="選んでください"/>

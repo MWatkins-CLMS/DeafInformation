@@ -72,6 +72,8 @@
                                         </Label.Triggers>
                                     </Label>
                                     <Label Text="{Binding HelpfulText}" FontSize="{StaticResource FontSmall}"/>
+                                    <Label IsVisible="{Binding Staff}" Text="✓ スタッフ" FontSize="12" FontAttributes="Bold" VerticalOptions="Center"
+                                           TextColor="White" BackgroundColor="#0B6B3A" Padding="6,0" SemanticProperties.Description="マノリンクのスタッフの投稿です"/>
                                     <Label Text="{Binding MetaText}" FontSize="{StaticResource FontSmall}" TextColor="{DynamicResource TextMuted}"/>
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>

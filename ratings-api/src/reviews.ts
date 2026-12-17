@@ -19,7 +19,7 @@ import { type Env, DEVICE_ID, error, json } from "./http";
 import { signedInUser } from "./auth";
 import { verifiedClaim } from "./claims";
 import { hiddenByStaff } from "./reports";
-import { refuseReserved } from "./names";
+import { checkName } from "./names";
 
 const PLACE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Deaf-access score keys used by the website for each kind of place (any of these may be given). */
@@ -62,10 +62,10 @@ async function list(env: Env, url: URL): Promise<Response> {
 		   LEFT JOIN place_claims c ON c.place_id = r.place_id AND c.status = 'approved'
 		   LEFT JOIN review_replies p ON p.review_id = r.id AND p.claim_id = c.id AND p.hidden = 0
 		  WHERE r.place_id = ?1 AND r.hidden = 0 ORDER BY r.updated_at DESC LIMIT 200`,
-	).bind(placeId).all<Row & { reply: string | null; reply_at: number; reply_org: string }>();
+	).bind(placeId).all<Row & { reply: string | null; reply_at: number; reply_org: string; as_staff: number }>();
 	const reviews = results.map((r) => ({
 		id: r.id, nickname: r.nickname, stars: r.stars, scores: parseScores(r.scores), pros: r.pros, cons: r.cons,
-		visited: r.visited, createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.owner_id === me,
+		visited: r.visited, createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.owner_id === me, staff: r.as_staff === 1,
 		reply: r.reply === null ? null : { body: r.reply, orgName: r.reply_org, updatedAt: r.reply_at },
 	}));
 	// Averages: overall, and each access score over the reviews that gave it
@@ -119,8 +119,8 @@ async function write(request: Request, env: Env, placeId: string): Promise<Respo
 	}
 	const visited = typeof input.visited === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(input.visited) ? input.visited : null;
 	const nickname = text(input.nickname).slice(0, 30) || user.nickname;
-	const reserved = await refuseReserved(request, env, nickname);
-	if (reserved) return reserved;
+	const name = await checkName(request, env, nickname);
+	if (name.refused) return name.refused;
 
 	if (await verifiedClaim(env, placeId, user.owner_id)) return error(403, "You can't review your own place", "own_place");
 
@@ -133,11 +133,11 @@ async function write(request: Request, env: Env, placeId: string): Promise<Respo
 	}
 	// One review per account per place: writing again replaces it (and shows it again if its author had deleted it)
 	await env.DB.prepare(
-		`INSERT INTO reviews (place_id, owner_id, nickname, stars, scores, pros, cons, visited, created_at, updated_at, hidden)
-		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, unixepoch(), unixepoch(), 0)
+		`INSERT INTO reviews (place_id, owner_id, nickname, stars, scores, pros, cons, visited, as_staff, created_at, updated_at, hidden)
+		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, unixepoch(), unixepoch(), 0)
 		 ON CONFLICT (place_id, owner_id) DO UPDATE SET nickname = excluded.nickname, stars = excluded.stars, scores = excluded.scores,
-		   pros = excluded.pros, cons = excluded.cons, visited = excluded.visited, updated_at = excluded.updated_at, hidden = 0`,
-	).bind(placeId, user.owner_id, nickname, stars, JSON.stringify(scores), pros, cons, visited).run();
+		   pros = excluded.pros, cons = excluded.cons, visited = excluded.visited, as_staff = excluded.as_staff, updated_at = excluded.updated_at, hidden = 0`,
+	).bind(placeId, user.owner_id, nickname, stars, JSON.stringify(scores), pros, cons, visited, name.asStaff).run();
 	// Reports still waiting stay (staff see the new text); people whose report was settled can report the new text
 	if (existing) await env.DB.prepare(`DELETE FROM review_reports WHERE review_id = ?1 AND resolved_at IS NOT NULL`).bind(existing.id).run();
 	return json({ saved: true }, existing ? 200 : 201);

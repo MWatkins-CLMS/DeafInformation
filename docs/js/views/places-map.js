@@ -11,7 +11,7 @@
 // Addresses: #/map?type=clinic|school|event|career shows only that kind (its row open);
 // &category=<event category> preselects one; &select=<id> opens one place.
 
-import { h, mount, statusBanner, starButtons, averageText, jpDateTime, chipRow } from "../ui.js";
+import { h, mount, statusBanner, starButtons, averageText, jpDateTime, chipRow, staffMark } from "../ui.js";
 import { DATA } from "../data.js";
 import { PLACE_LOCATIONS } from "../place-locations.js";
 import { userEvents, claims, currentUser } from "../api.js";
@@ -350,7 +350,7 @@ export async function placesMapPage({ type, category, select: selectId } = {}) {
 			h("div", { class: "date" }, jpDateTime(e.startsAt)),
 			h("div", { class: "org" }, e.organizer),
 			h("div", {}, place),
-			e.postedBy ? h("div", { class: "small muted" }, `投稿：${e.postedBy}`) : null,
+			e.postedBy ? h("div", { class: "small muted" }, `投稿：${e.postedBy} `, staffMark(e)) : null,
 			e.description ? h("p", { class: "small prewrap event-desc" }, e.description) : null,
 			e.url ? h("a", { class: "small", href: e.url, target: "_blank", rel: "noopener noreferrer" }, "詳しい情報 ↗") : null,
 			e.mine && currentUser() ? h("button", { class: "chip", type: "button", style: "margin-top:6px", onclick: () => removeEvent(p) }, "このイベントを削除") : null,
