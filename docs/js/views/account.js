@@ -1,4 +1,5 @@
-// ログイン / 新規登録 / アカウント pages. Accounts use a user name and password (no email address).
+// ログイン / 新規登録 / アカウント pages. Accounts use a user name and password. An email address is optional, for
+// warnings when someone guesses the password wrong 5 times; its boxes show only when the server can send emails.
 // Signing up keeps what this browser already rated or posted; signed in, the same account works on any device.
 
 import { h, mount, statusBanner } from "../ui.js";
@@ -19,7 +20,7 @@ function passwordField(id, autocomplete) {
 const after = (next) => (next?.startsWith("#/") ? next : "#/account");
 const withNext = (path, next) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
 
-export function loginPage(next) {
+export function loginPage(next, unlock) {
 	if (currentUser()) return accountPage();
 	const user = h("input", { id: "login-user", autocomplete: "username", maxlength: 20, required: true, autocapitalize: "none", spellcheck: "false" });
 	const pass = passwordField("login-pass", "current-password");
@@ -27,13 +28,16 @@ export function loginPage(next) {
 	const submit = h("button", { class: "btn primary", type: "submit" }, "ログイン");
 
 	return h("div", { class: "section", style: "max-width:520px" },
+		unlock ? h("div", { class: "notice" },
+			h("strong", {}, "お知らせのメールから開きました"),
+			h("p", { class: "small", style: "margin:4px 0" }, "ログインを止めている間でも、このページからログインできます。ユーザー名とパスワードを入力してください。")) : null,
 		h("form", {
 			class: "form card",
 			onsubmit: async (e) => {
 				e.preventDefault();
 				submit.disabled = true;
 				try {
-					await auth.login(user.value.trim(), pass.input.value);
+					await auth.login(user.value.trim(), pass.input.value, unlock);
 					location.hash = after(next);
 				} catch (err) { status.show(errMsg(err)); }
 				finally { submit.disabled = false; }
@@ -53,6 +57,11 @@ export function signupPage(next) {
 	const nick = h("input", { id: "su-nick", maxlength: 30, required: true, placeholder: "例：たろう", "aria-describedby": "su-nick-hint" });
 	const pass = passwordField("su-pass", "new-password");
 	const pass2 = passwordField("su-pass2", "new-password");
+	const email = h("input", { id: "su-email", type: "email", autocomplete: "email", maxlength: 254, "aria-describedby": "su-email-hint" });
+	const emailEl = h("div", { hidden: true },
+		h("label", { for: "su-email" }, "メールアドレス（なくても作れます）"), email,
+		h("div", { id: "su-email-hint", class: "muted small" }, "だれかがパスワードを5回まちがえたときに、お知らせを送ります。ほかの人には表示されません。"));
+	auth.canAddEmail().then((yes) => { emailEl.hidden = !yes; });
 	const status = statusBanner();
 	const submit = h("button", { class: "btn primary", type: "submit" }, "アカウントを作る");
 
@@ -60,7 +69,7 @@ export function signupPage(next) {
 		h("div", { class: "notice" },
 			h("strong", {}, "アカウントについて"),
 			h("ul", { class: "small", style: "margin:4px 0;padding-left:20px" },
-				h("li", {}, "メールアドレスは使いません。ユーザー名とパスワードだけで作れます。"),
+				h("li", {}, "メールアドレスがなくても、ユーザー名とパスワードだけで作れます。"),
 				h("li", {}, "星の評価や口コミには、アカウントが必要です。ほかのパソコンやスマホ、アプリでも、同じアカウントを使えます。"),
 				h("li", {}, "このブラウザでつけた評価や投稿は、アカウントに引き継がれます。"),
 				h("li", {}, "パスワードを忘れると元に戻せません。忘れないように保管してください。"))),
@@ -76,7 +85,9 @@ export function signupPage(next) {
 				if (problem) { status.show(problem); return; }
 				submit.disabled = true;
 				try {
-					await auth.signup(u, p, n);
+					const { emailSent } = await auth.signup(u, p, n, emailEl.hidden ? "" : email.value.trim());
+					if (emailSent === true) alert("アカウントを作りました。確認のメールを送ったので、メールのリンクを開いてください。");
+					if (emailSent === false) alert("アカウントを作りました。確認のメールは送れませんでした。「アカウント」のページから、もう一度登録してください。");
 					location.hash = after(next);
 				} catch (err) { status.show(errMsg(err)); }
 				finally { submit.disabled = false; }
@@ -89,6 +100,7 @@ export function signupPage(next) {
 			h("div", { id: "su-nick-hint", class: "muted small" }, "「困っている」の投稿に表示される名前です。本名や、マノリンクの運営者とまちがえられる名前は使わないでください。"),
 			h("label", { for: "su-pass" }, "パスワード（8文字以上）"), pass.el,
 			h("label", { for: "su-pass2" }, "パスワード（確認のため、もう一度）"), pass2.el,
+			emailEl,
 			status, h("div", { style: "height:10px" }), submit),
 		h("p", {}, h("a", { href: withNext("#/login", next) }, "すでにアカウントを持っている方はこちら（ログイン）")));
 }
@@ -107,6 +119,8 @@ export function accountPage() {
 	const delButton = h("button", { class: "btn danger", type: "submit" }, "アカウントを削除する");
 	const body = h("div", {});
 	const claimsEl = h("div", {});
+	const emailEl = h("div", {});
+	emailCard().then((el) => { if (el) emailEl.append(el); }, () => { /* can't load it now: leave it out */ });
 	myClaims().then((el) => { if (el) claimsEl.append(el); }, () => { /* shown on each place's page too */ });
 
 	mount(body,
@@ -122,6 +136,7 @@ export function accountPage() {
 				onclick: async () => { await auth.logout(); location.hash = "#/"; },
 			}, "ログアウト")),
 		me.staff ? h("div", { class: "card", style: "margin-top:16px" }, h("h2", { style: "margin-top:0" }, me.admin ? "管理者用" : "スタッフ用"), staffNav()) : null,
+		emailEl,
 		claimsEl,
 		h("details", { class: "card", style: "margin-top:16px" },
 			h("summary", {}, "アカウントを削除する"),
@@ -144,5 +159,73 @@ export function accountPage() {
 				h("label", { for: "del-pass" }, "確認のため、パスワードを入力してください"), delPass.el,
 				delStatus, h("div", { style: "height:10px" }), delButton)));
 
+	return h("div", { class: "section", style: "max-width:560px" }, body);
+}
+
+/** Adding, changing or removing the address for warnings. Null when the server can't send emails and none is saved. */
+async function emailCard() {
+	const [canAdd, saved] = await Promise.all([auth.canAddEmail(), auth.email()]);
+	if (!canAdd && !saved.address && !saved.pending) return null;
+	const card = h("div", { class: "card", style: "margin-top:16px" });
+
+	const show = ({ address, pending }, message) => {
+		const email = h("input", { id: "em-address", type: "email", autocomplete: "email", maxlength: 254, required: true });
+		const pass = passwordField("em-pass", "current-password");
+		const status = statusBanner();
+		const save = h("button", { class: "btn primary", type: "submit" }, "確認のメールを送る");
+		const remove = h("button", { class: "btn outline", type: "button" }, "メールアドレスを消す");
+		const run = async (work) => {
+			save.disabled = remove.disabled = true;
+			try { await work(); } catch (err) { status.show(errMsg(err)); }
+			finally { save.disabled = remove.disabled = false; }
+		};
+		remove.onclick = () => {
+			if (!pass.input.value) { status.show("パスワードを入力してください。"); return; }
+			if (confirm("メールアドレスを消します。お知らせのメールは届かなくなります。よろしいですか？")) {
+				run(async () => show(await auth.removeEmail(pass.input.value), "メールアドレスを消しました。"));
+			}
+		};
+
+		mount(card,
+			h("h2", { style: "margin-top:0" }, "メールアドレス（お知らせ用）"),
+			h("p", { class: "small" }, "だれかがパスワードを5回まちがえると、そのユーザー名でのログインを15分間止めます。メールアドレスを登録しておくと、お知らせが届き、メールのリンクからすぐにログインできます。"),
+			message ? h("p", { role: "status" }, h("strong", {}, message)) : null,
+			h("dl", { class: "account-info" },
+				h("dt", {}, "登録済み"), h("dd", { "data-no-furigana": "" }, address ?? "なし"),
+				pending ? h("dt", {}, "確認待ち") : null, pending ? h("dd", { "data-no-furigana": "" }, pending) : null),
+			pending ? h("p", { class: "small" }, "確認待ちのメールアドレスは、届いたメールのリンクを開くと登録されます（24時間以内）。届かないときは、迷惑メールのフォルダーも見てください。") : null,
+			h("form", {
+				class: "form",
+				onsubmit: (e) => {
+					e.preventDefault();
+					run(async () => show(await auth.setEmail(email.value.trim(), pass.input.value), "確認のメールを送りました。"));
+				},
+			},
+				canAdd ? [h("label", { for: "em-address" }, address ? "新しいメールアドレス" : "メールアドレス"), email] : null,
+				h("label", { for: "em-pass" }, "確認のため、パスワードを入力してください"), pass.el,
+				status, h("div", { style: "height:10px" }),
+				canAdd ? save : null, " ", address || pending ? remove : null));
+	};
+	show(saved);
+	return card;
+}
+
+/** From the link in the confirmation email. A button, because some mail programs open links by themselves. */
+export function confirmEmailPage(token) {
+	const status = statusBanner();
+	const button = h("button", { class: "btn primary", type: "button" }, "このメールアドレスを登録する");
+	const body = h("div", { class: "card" },
+		h("p", { style: "margin-top:0" }, "マノリンクからのお知らせを、このメールアドレスで受け取ります。"), status, button);
+	button.onclick = async () => {
+		button.disabled = true;
+		try {
+			await auth.confirmEmail(token ?? "");
+			mount(body, h("p", { style: "margin-top:0" }, h("strong", {}, "メールアドレスを登録しました。")),
+				h("p", {}, h("a", { class: "btn primary", href: "#/account" }, "アカウントのページへ")));
+		} catch (err) {
+			status.show(errMsg(err));
+			button.disabled = false;
+		}
+	};
 	return h("div", { class: "section", style: "max-width:560px" }, body);
 }

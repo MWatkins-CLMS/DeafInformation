@@ -6,6 +6,12 @@
 	"compatibility_date": "2026-11-01",
 	"workers_dev": true,
 	"observability": { "enabled": true },
+	"vars": {
+		// The links in emails start with this
+		"SITE_URL": "https://mwatkins-clms.github.io/DeafInformation/",
+		// "マノリンク <no-reply@...>" on a domain verified in Resend. Empty: emails are off (see README, Emails)
+		"MAIL_FROM": ""
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",

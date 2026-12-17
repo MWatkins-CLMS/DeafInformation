@@ -2,6 +2,11 @@
 
 export interface Env {
 	DB: D1Database;
+	/** Emails (see mail.ts): off until MAIL_FROM and the secret MAIL_API_KEY are set. */
+	SITE_URL?: string;
+	MAIL_FROM?: string;
+	MAIL_API_KEY?: string;
+	MAIL_API_URL?: string; // only for testing with a fake mail service
 }
 
 /** The anonymous device IDs the app generates are standard UUIDs. */

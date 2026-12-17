@@ -63,7 +63,7 @@ Categories: `important` (重要, red), `notice` (お知らせ, default), `update
 
 ## Accounts (ログイン / 新規登録, app and website)
 
-`src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password — **no email address is stored**, so there is no password reset yet.
+`src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password. An email address is **optional** and only used for warnings (see Emails below); there is no password reset yet.
 
 | Request | What it does |
 |---|---|
@@ -71,6 +71,9 @@ Categories: `important` (重要, red), `notice` (お知らせ, default), `update
 | `POST /auth/login` `{username, password}` | Sign in; returns `{token, user}` |
 | `POST /auth/logout` | Sign out this session |
 | `GET /auth/me` | The signed-in user, or 401 |
+| `PUT` / `DELETE /auth/email` `{email, password}` | Add or change the address (a confirmation link is sent to it), or remove it |
+| `POST /auth/confirm-email` `{token}` | From that link: the address counts from now on |
+| `GET /auth/options` | `{email}`: can an address be added? |
 | `DELETE /auth/me` `{password}` | Delete the account (posts stay, under their nickname) |
 
 The client sends the token as `Authorization: Bearer <token>`. For ratings and forum requests, the server then **replaces the deviceId with the account's own ID** (`users.owner_id`), so the existing handlers need no changes and the account sees the same ratings and posts on every device. At sign-up the account takes the browser's current device ID as its `owner_id`, so what that browser already rated or posted moves into the account. A device ID that belongs to an account can't be used without signing in (401 `login_required`); the website makes a new anonymous ID when you sign out.
@@ -79,8 +82,21 @@ The client sends the token as `Authorization: Bearer <token>`. For ratings and f
 - **✓ スタッフ mark:** posts by staff and admins carry it when they choose to post as staff (`asStaff` in the request, a checkbox in the app and website), and always when the name sounds official. Other accounts' `asStaff` is ignored. The mark is stored with the post and stays when its author leaves the staff.
 - User names: letters, numbers and `_`, 3–20 characters, not case-sensitive. Passwords: 8–128 characters.
 - Passwords are stored as PBKDF2-SHA256 hashes (100,000 rounds, random salt). Only a SHA-256 hash of each session token is stored. Sessions last 30 days.
-- After 10 wrong passwords for one user name in 15 minutes, sign-in for that name is refused until the 15 minutes pass.
+- **5 wrong passwords** for one user name within 15 minutes block sign-in for that name for 15 minutes (`login_blocks`). People already signed in stay signed in. If the account has a confirmed address, its owner gets a warning email with a link (`#/login?unlock=…`, 24 hours) that lets them sign in during the block; the password is still needed. Deleting the account and changing the address count wrong passwords the same way.
 - Error responses carry a `code` (`username_taken`, `bad_login`, `too_many_attempts`, `session_expired`, …) that the website turns into Japanese messages (`docs/js/api.js`).
+
+### Emails
+
+`src/mail.ts`, tables in `migrations/0011_login_blocks_and_email.sql`. Sent through [Resend](https://resend.com). **Off until set up**: the website then doesn't offer to add an address. To turn them on:
+
+1. In Resend, add the domain (a subdomain such as `mail.example.co.jp` leaves the company's normal mail alone) and put the DNS records it shows into the domain's DNS.
+2. Put the sender into `MAIL_FROM` in `wrangler.jsonc`, such as `マノリンク <no-reply@mail.example.co.jp>`.
+3. Store the API key as a secret: `npx wrangler secret put MAIL_API_KEY`. Never put it into a file that is committed.
+4. Deploy. (When uploading through the Cloudflare API instead of wrangler, send `vars` as `plain_text` bindings and `keep_bindings: ["secret_text"]`, or the key is lost.)
+
+At most 3 emails of each kind go to one address per day, and 50 confirmation emails to everyone together.
+
+To test without sending anything: `npx wrangler dev --var MAIL_FROM:test@example.com --var MAIL_API_KEY:test --var MAIL_API_URL:http://localhost:8790/`, with any small server on port 8790 that prints what it gets.
 
 ## Events posted on the website (イベントを作る)
 

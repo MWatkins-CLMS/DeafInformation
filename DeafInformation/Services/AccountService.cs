@@ -15,8 +15,8 @@ public record AccountUser(string Username, string Nickname, bool Staff = false);
 public class AccountException(string message) : Exception(message);
 
 /// <summary>
-/// The account for this app (the same accounts as the website, ratings-api/src/auth.ts): a user name and password,
-/// no email address. Star ratings need one. While signed in, every request carries the session token
+/// The account for this app (the same accounts as the website, ratings-api/src/auth.ts): a user name and password.
+/// An email address is optional and is added on the website. Star ratings need one. While signed in, every request carries the session token
 /// (<see cref="SessionHandler"/>) and the server acts as the account, for the forum too.
 /// </summary>
 public static partial class AccountService
@@ -159,7 +159,7 @@ public static partial class AccountService
 			"reserved_name" => ReservedName,
 			"bad_nickname" => "ニックネームを入力してください（30文字まで）。",
 			"bad_login" => "ユーザー名またはパスワードが違います。",
-			"too_many_attempts" => "ログインの失敗が続いたため、しばらくログインできません。15分ほど待ってからお試しください。",
+			"too_many_attempts" => "パスワードの間違いが5回続いたため、このユーザー名でのログインを止めました。15分たつと、またログインできます。メールアドレスを登録している方は、お知らせのメールのリンクから一度ログインすると、このアプリでもすぐにログインできます。",
 			"session_expired" or "login_required" => "ログインの有効期限が切れました。もう一度ログインしてください。",
 			_ => "サーバーでエラーが起きました。しばらくしてからもう一度お試しください。",
 		});

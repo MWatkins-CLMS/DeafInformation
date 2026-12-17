@@ -29,7 +29,13 @@ const CODE_MESSAGES = {
 	bad_password: "パスワードは8文字以上にしてください。",
 	bad_nickname: "ニックネームを入力してください（30文字まで）。",
 	bad_login: "ユーザー名またはパスワードが違います。",
-	too_many_attempts: "ログインの失敗が続いたため、しばらくログインできません。15分ほど待ってからお試しください。",
+	too_many_attempts: "パスワードの間違いが5回続いたため、このユーザー名でのログインを止めました。15分たつと、またログインできます。メールアドレスを登録している方は、お知らせのメールのリンクから、すぐにログインできます。",
+	wrong_password: "パスワードが違います。",
+	bad_email: "メールアドレスを正しく入力してください。",
+	email_off: "今は、メールアドレスを登録できません。",
+	email_failed: "確認のメールを送れませんでした。しばらくしてからもう一度お試しください。",
+	too_many_emails: "確認のメールを送れる回数を超えました。明日またお試しください。",
+	bad_link: "このリンクは使えません。期限が切れたか、すでに使われています。",
 	session_expired: "ログインの有効期限が切れました。もう一度ログインしてください。",
 	login_required: "ログインが必要です。ログインしてから、もう一度お試しください。",
 	// イベントを作る
@@ -138,9 +144,20 @@ function endSession() {
 
 export const auth = {
 	/** Creates an account. What this browser already rated or posted moves into it. */
-	signup: async (username, password, nickname) =>
-		startSession(await request("POST", "auth/signup", { username, password, nickname, deviceId: deviceId() })),
-	login: async (username, password) => startSession(await request("POST", "auth/login", { username, password })),
+	async signup(username, password, nickname, email) {
+		const result = await request("POST", "auth/signup", { username, password, nickname, deviceId: deviceId(), email: email || undefined });
+		startSession(result);
+		return result;
+	},
+	/** unlock: from the link in the warning email, signs in even while the user name is blocked. */
+	login: async (username, password, unlock) => startSession(await request("POST", "auth/login", { username, password, unlock: unlock || undefined })),
+	/** Can an email address be added? (Not until the server is set up to send emails.) */
+	canAddEmail: () => request("GET", "auth/options").then((o) => o.email === true, () => false),
+	/** {address, pending}: pending waits for its owner to open the link we sent. */
+	email: async () => (await request("GET", "auth/me")).email ?? { address: null, pending: null },
+	setEmail: (email, password) => request("PUT", "auth/email", { email, password }),
+	removeEmail: (password) => request("DELETE", "auth/email", { password }),
+	confirmEmail: (token) => request("POST", "auth/confirm-email", { token }),
 	async logout() {
 		try { await request("POST", "auth/logout"); } catch { /* signed out here anyway */ }
 		endSession();

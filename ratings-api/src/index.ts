@@ -44,10 +44,10 @@ const CLINIC_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ALLOWED_ORIGINS = [/^https:\/\/mwatkins-clms\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 export default {
-	async fetch(request: Request, env: Env): Promise<Response> {
+	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		// Browser "preflight" check before PUT/POST/DELETE from another website
 		if (request.method === "OPTIONS") return withCors(request, new Response(null, { status: 204 }));
-		return withCors(request, await route(request, env));
+		return withCors(request, await route(request, env, ctx));
 	},
 } satisfies ExportedHandler<Env>;
 
@@ -64,7 +64,7 @@ function withCors(request: Request, response: Response): Response {
 	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 	{
 		let url = new URL(request.url);
 		const parts = url.pathname.split("/").filter(Boolean);
@@ -80,7 +80,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 		if (parts[0] === "auth") {
 			try {
-				return await handleAuth(request, env, parts);
+				return await handleAuth(request, env, ctx, parts);
 			} catch (e) {
 				console.error("auth error", e);
 				return error(500, "Internal error");

@@ -13,7 +13,7 @@
                        SemanticProperties.HeadingLevel="Level1"/>
                 <Border x:Name="SignUpNotice" BackgroundColor="{DynamicResource NoticeBackground}" Stroke="{DynamicResource NoticeBorder}" Padding="12,8">
                     <VerticalStackLayout Spacing="2">
-                        <Label FontSize="{StaticResource FontSmall}" Text="・メールアドレスは使いません。ユーザー名とパスワードだけで作れます。"/>
+                        <Label FontSize="{StaticResource FontSmall}" Text="・メールアドレスがなくても、ユーザー名とパスワードだけで作れます。"/>
                         <Label FontSize="{StaticResource FontSmall}" Text="・マノリンクのウェブサイトでも、同じアカウントを使えます。"/>
                         <Label FontSize="{StaticResource FontSmall}" Text="・この端末でつけた評価や投稿は、アカウントに引き継がれます。"/>
                         <Label FontSize="{StaticResource FontSmall}" Text="・パスワードを忘れると元に戻せません。忘れないように保管してください。"/>

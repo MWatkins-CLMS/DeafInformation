@@ -20,7 +20,7 @@ import { refreshCounts, newsCount } from "./saved.js";
 import { forumListPage, questionPage, askPage } from "./views/forum.js";
 import { newsPage } from "./views/news.js";
 import { searchPage } from "./views/search.js";
-import { loginPage, signupPage, accountPage } from "./views/account.js";
+import { loginPage, signupPage, accountPage, confirmEmailPage } from "./views/account.js";
 import { auth, currentUser } from "./api.js";
 import { furiganaPrefs, setFurigana, setFuriganaSize, setFuriganaLevel, initFurigana, SIZES, LEVELS } from "./furigana.js";
 import { chipRow } from "./ui.js";
@@ -73,7 +73,8 @@ const ROUTES = [
 	[/^staff\/members$/, "スタッフの管理", () => staffMembersPage()],
 	[/^staff$/, "公式プロフィールの確認", () => staffPage()],
 	[/^saved$/, "保存したもの", () => savedPage()],
-	[/^login$/, "ログイン", (_, q) => loginPage(q.get("next"))],
+	[/^login$/, "ログイン", (_, q) => loginPage(q.get("next"), q.get("unlock"))],
+	[/^confirm-email$/, "メールアドレスの確認", (_, q) => confirmEmailPage(q.get("token"))],
 	[/^signup$/, "新規登録", (_, q) => signupPage(q.get("next"))],
 	[/^account$/, "アカウント", () => accountPage()],
 ];
@@ -170,7 +171,7 @@ async function render() {
 	document.title = `${titleEl.textContent} | マノリンク`;
 	const hasHero = !!el.querySelector(".hero, .community-hero");
 	// 手話: a space for a sign-language video at the top of each page (pages with a hero banner have it there)
-	const NO_PAGE_SIGN = /^(map|search|events\/new|login|signup|account|trouble\/q\/|community\/t\/|medical\/show|place\/|saved|staff)/;
+	const NO_PAGE_SIGN = /^(map|search|events\/new|login|confirm-email|signup|account|trouble\/q\/|community\/t\/|medical\/show|place\/|saved|staff)/;
 	mount(view, el);
 	if (!hasHero && !NO_PAGE_SIGN.test(path)) {
 		const slot = pageSignSlot(path, titleEl.textContent);
