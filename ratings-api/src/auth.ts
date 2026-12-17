@@ -3,12 +3,13 @@
  * A user name (letters, numbers, _) and a password. Nickname is what others see. An email address is optional,
  * only for warnings about sign-ins (mail.ts), and is used once its owner has opened the link sent to it.
  *
- *   GET    /auth/options                                           -> {email: can an address be added?}
- *   POST   /auth/signup  {username, password, nickname, deviceId?, email?} -> {token, user, emailSent?}
+ *   GET    /auth/options                                           -> {email: can an address be added?, checkKey: for the bot check, or null}
+ *   POST   /auth/signup  {username, password, nickname, deviceId?, email?, check?} -> {token, user, emailSent?}
  *   POST   /auth/login   {username, password, unlock?}             -> {token, user}
  *   POST   /auth/logout  (Authorization: Bearer <token>)           -> {ok: true}
  *   GET    /auth/me      (Authorization: Bearer <token>)           -> {user, email: {address, pending}}
  *   DELETE /auth/me      {password} (Authorization: Bearer <token>) -> {deleted: true}
+ *   PUT    /auth/password {password, newPassword} (signed in)      -> {ok: true}, and signs out everywhere else
  *   PUT    /auth/email   {email, password} (signed in)             -> {address, pending}, and a link is sent to it
  *   DELETE /auth/email   {password} (signed in)                    -> {address: null, pending: null}
  *   POST   /auth/confirm-email {token}                             -> {ok: true}
@@ -26,7 +27,8 @@
 import { type Env, DEVICE_ID, error, json } from "./http";
 import { staffTodo } from "./reports";
 import { reservedName, soundsOfficial } from "./names";
-import { mailReady, reserveMail, sendBlocked, sendConfirm } from "./mail";
+import { mailReady, reserveMail, sendBlocked, sendConfirm, sendPasswordChanged } from "./mail";
+import { checkKey, passedCheck, reserveSignup } from "./signup-guard";
 
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 const PASSWORD_MIN = 8;
@@ -61,8 +63,9 @@ export async function handleAuth(request: Request, env: Env, ctx: ExecutionConte
 	const [, action] = parts;
 	const method = request.method;
 	if (parts.length !== 2) return error(404, "Not found");
-	if (action === "options" && method === "GET") return json({ email: mailReady(env) });
-	if (action === "signup" && method === "POST") return signup(env, await body(request));
+	if (action === "options" && method === "GET") return json({ email: mailReady(env), checkKey: checkKey(env) });
+	if (action === "signup" && method === "POST") return signup(env, request, await body(request));
+	if (action === "password" && method === "PUT") return changePassword(env, ctx, request);
 	if (action === "login" && method === "POST") return login(env, ctx, await body(request));
 	if (action === "email" && (method === "PUT" || method === "DELETE")) return changeEmail(env, ctx, request);
 	if (action === "confirm-email" && method === "POST") return confirmEmail(env, await body(request));
@@ -118,7 +121,7 @@ export async function resolveOwner(request: Request, env: Env, url: URL): Promis
 
 // ---------- Actions ----------
 
-async function signup(env: Env, input: Record<string, unknown> | null): Promise<Response> {
+async function signup(env: Env, request: Request, input: Record<string, unknown> | null): Promise<Response> {
 	if (!input) return error(400, "Body must be JSON");
 	const { username, password } = input;
 	const nickname = typeof input.nickname === "string" ? input.nickname.trim() : "";
@@ -133,6 +136,11 @@ async function signup(env: Env, input: Record<string, unknown> | null): Promise<
 	if (await env.DB.prepare(`SELECT 1 FROM users WHERE username = ?1`).bind(username).first()) {
 		return error(409, "That username is taken", "username_taken");
 	}
+
+	// Last, as a check token works only once: someone who mistyped something above can just correct it
+	if (!(await passedCheck(env, request, input.check))) return error(403, "The bot check failed", "check_failed");
+	const undo = await reserveSignup(env, request);
+	if (!undo) return error(429, "Too many new accounts", "too_many_signups");
 
 	// Keep this browser's anonymous ID, so what it already rated and posted moves into the account.
 	// (Not if another account already uses it.)
@@ -151,6 +159,7 @@ async function signup(env: Env, input: Record<string, unknown> | null): Promise<
 			.bind(username, nickname, b64(hash), b64(salt), ITERATIONS, ownerId)
 			.first<UserRow>();
 	} catch (e) {
+		await undo();
 		if (String(e).includes("UNIQUE")) return error(409, "That username is taken", "username_taken"); // two sign-ups at once
 		throw e;
 	}
@@ -172,6 +181,34 @@ async function login(env: Env, ctx: ExecutionContext, input: Record<string, unkn
 
 	await env.DB.prepare(`DELETE FROM sessions WHERE expires_at < unixepoch()`).run();
 	return json({ token: await newSession(env, user.id), user: publicUser(user) });
+}
+
+/** Signs out every other device too, in case someone else knew the old password. */
+async function changePassword(env: Env, ctx: ExecutionContext, request: Request): Promise<Response> {
+	const s = await session(request, env);
+	if (!s.user) return unauthorized("session_expired");
+	const user = s.user;
+	const input = await body(request);
+	const next = input?.newPassword;
+	if (typeof next !== "string" || next.length < PASSWORD_MIN || next.length > PASSWORD_MAX) return error(400, "Invalid password", "bad_password");
+	if (typeof input?.password !== "string" || input.password.length > PASSWORD_MAX) return error(401, "Wrong password", "wrong_password");
+	const result = await tryPassword(env, ctx, user.username, user, input.password);
+	if (result !== "ok") return result === "blocked" ? blocked() : error(401, "Wrong password", "wrong_password");
+	if (next === input.password) return error(400, "The new password is the same", "same_password");
+
+	const salt = randomBytes(16);
+	const hash = await hashPassword(next, salt, ITERATIONS);
+	await env.DB.batch([
+		env.DB.prepare(`UPDATE users SET password_hash = ?2, salt = ?3, iterations = ?4 WHERE id = ?1`).bind(user.id, b64(hash), b64(salt), ITERATIONS),
+		env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?1 AND token_hash <> ?2`).bind(user.id, await sha256(bearer(request)!)),
+	]);
+	const { email } = user;
+	if (email && mailReady(env)) {
+		ctx.waitUntil((async () => {
+			if (await reserveMail(env, "password", email)) await sendPasswordChanged(env, email, user.username);
+		})().catch((e) => console.error("password email error", e)));
+	}
+	return json({ ok: true });
 }
 
 async function logout(env: Env, request: Request): Promise<Response> {

@@ -63,17 +63,18 @@ Categories: `important` (重要, red), `notice` (お知らせ, default), `update
 
 ## Accounts (ログイン / 新規登録, app and website)
 
-`src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password. An email address is **optional** and only used for warnings (see Emails below); there is no password reset yet.
+`src/auth.ts`, tables in `migrations/0004_create_accounts.sql`. A user name and password. An email address is **optional** and only used for warnings (see Emails below); a forgotten password can't be reset yet.
 
 | Request | What it does |
 |---|---|
-| `POST /auth/signup` `{username, password, nickname, deviceId}` | Create an account; returns `{token, user}` |
+| `POST /auth/signup` `{username, password, nickname, deviceId, email, check}` | Create an account; returns `{token, user}` |
 | `POST /auth/login` `{username, password}` | Sign in; returns `{token, user}` |
 | `POST /auth/logout` | Sign out this session |
 | `GET /auth/me` | The signed-in user, or 401 |
 | `PUT` / `DELETE /auth/email` `{email, password}` | Add or change the address (a confirmation link is sent to it), or remove it |
 | `POST /auth/confirm-email` `{token}` | From that link: the address counts from now on |
-| `GET /auth/options` | `{email}`: can an address be added? |
+| `PUT /auth/password` `{password, newPassword}` | Change the password; signs out every other device |
+| `GET /auth/options` | `{email, checkKey}`: can an address be added? The bot check's public key, or null while it is off |
 | `DELETE /auth/me` `{password}` | Delete the account (posts stay, under their nickname) |
 
 The client sends the token as `Authorization: Bearer <token>`. For ratings and forum requests, the server then **replaces the deviceId with the account's own ID** (`users.owner_id`), so the existing handlers need no changes and the account sees the same ratings and posts on every device. At sign-up the account takes the browser's current device ID as its `owner_id`, so what that browser already rated or posted moves into the account. A device ID that belongs to an account can't be used without signing in (401 `login_required`); the website makes a new anonymous ID when you sign out.
@@ -84,6 +85,12 @@ The client sends the token as `Authorization: Bearer <token>`. For ratings and f
 - Passwords are stored as PBKDF2-SHA256 hashes (100,000 rounds, random salt). Only a SHA-256 hash of each session token is stored. Sessions last 30 days.
 - **5 wrong passwords** for one user name within 15 minutes block sign-in for that name for 15 minutes (`login_blocks`). People already signed in stay signed in. If the account has a confirmed address, its owner gets a warning email with a link (`#/login?unlock=…`, 24 hours) that lets them sign in during the block; the password is still needed. Deleting the account and changing the address count wrong passwords the same way.
 - Error responses carry a `code` (`username_taken`, `bad_login`, `too_many_attempts`, `session_expired`, …) that the website turns into Japanese messages (`docs/js/api.js`).
+
+### Sign-up limits
+
+`src/signup-guard.ts`, table in `migrations/0012_signup_limits.sql`. At most 5 new accounts a day from one network and 200 in all (`too_many_signups`). Networks are stored only as a hash, for 24 hours.
+
+**Bot check:** [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Widget `manolink-signup` (Cloudflare dashboard → Turnstile), public key in `TURNSTILE_SITE_KEY` in `wrangler.jsonc`, its secret stored on the Worker as `TURNSTILE_SECRET`. With the key but no secret, all sign-ups are refused; with an empty key, the check is off (do that for `npm run dev`: `--var TURNSTILE_SITE_KEY:`). If the website moves to another address, change the widget's domain and `TURNSTILE_HOSTNAMES` (and `CheckPage.cs` in the app). The app shows the check in a web view from `docs/app-check.html`.
 
 ### Emails
 

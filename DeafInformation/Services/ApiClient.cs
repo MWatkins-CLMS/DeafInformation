@@ -15,6 +15,9 @@ public static class ApiClient
 	/// </summary>
 	private const bool UseLocalServer = false;
 
+	/// <summary>The website, for pages the app shows from it (Views/CheckPage.cs).</summary>
+	public const string WebsiteUrl = UseLocalServer ? "http://localhost:5188/" : "https://mwatkins-clms.github.io/DeafInformation/";
+
 	// The Android emulator reaches this PC's localhost through 10.0.2.2.
 	private static string LocalBaseUrl =>
 		DeviceInfo.Platform == DevicePlatform.Android ? "http://10.0.2.2:8787/" : "http://localhost:8787/";

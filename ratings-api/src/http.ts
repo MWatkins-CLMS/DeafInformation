@@ -7,6 +7,11 @@ export interface Env {
 	MAIL_FROM?: string;
 	MAIL_API_KEY?: string;
 	MAIL_API_URL?: string; // only for testing with a fake mail service
+	/** Bot check at sign-up (see signup-guard.ts): off until TURNSTILE_SITE_KEY is set. */
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_HOSTNAMES?: string;
+	TURNSTILE_SECRET?: string;
+	TURNSTILE_VERIFY_URL?: string; // only for testing
 }
 
 /** The anonymous device IDs the app generates are standard UUIDs. */

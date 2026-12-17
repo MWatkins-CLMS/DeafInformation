@@ -10,7 +10,11 @@
 		// The links in emails start with this
 		"SITE_URL": "https://mwatkins-clms.github.io/DeafInformation/",
 		// "マノリンク <no-reply@...>" on a domain verified in Resend. Empty: emails are off (see README, Emails)
-		"MAIL_FROM": ""
+		"MAIL_FROM": "",
+		// Bot check at sign-up: the widget's public key. Empty: off (see README, Sign-up limits)
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGzudNlpcuiu7I0q",
+		// The websites that may show the check. Never add localhost here
+		"TURNSTILE_HOSTNAMES": "mwatkins-clms.github.io"
 	},
 	"d1_databases": [
 		{

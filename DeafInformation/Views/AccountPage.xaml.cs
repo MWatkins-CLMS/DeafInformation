@@ -72,7 +72,12 @@ public partial class AccountPage : ContentPage
 		try
 		{
 			if (_signingUp)
-				await AccountService.SignUpAsync(username, password, nickname);
+			{
+				string? check = null;
+				if (await AccountService.GetCheckKeyAsync() is { Length: > 0 } key && (check = await CheckPage.RunAsync(Navigation, key)) is null)
+					return; // gave up
+				await AccountService.SignUpAsync(username, password, nickname, check);
+			}
 			else
 				await AccountService.LoginAsync(username, password);
 			PasswordEntry.Text = ConfirmEntry.Text = "";
@@ -88,6 +93,36 @@ public partial class AccountPage : ContentPage
 		finally
 		{
 			SubmitButton.IsEnabled = true;
+		}
+	}
+
+	private async void OnChangePasswordClicked(object? sender, EventArgs e)
+	{
+		var (now, next) = (CurrentPasswordEntry.Text ?? "", NewPasswordEntry.Text ?? "");
+		var problem =
+			now.Length == 0 ? "今のパスワードを入力してください。" :
+			next.Length < 8 ? "新しいパスワードは8文字以上にしてください。" :
+			next != (NewPasswordAgainEntry.Text ?? "") ? "確認用のパスワードが一致しません。" :
+			null;
+		ShowError(ChangeErrorLabel, problem);
+		if (problem is not null)
+			return;
+
+		ChangePasswordButton.IsEnabled = false;
+		try
+		{
+			await AccountService.ChangePasswordAsync(now, next);
+			CurrentPasswordEntry.Text = NewPasswordEntry.Text = NewPasswordAgainEntry.Text = "";
+			await DisplayAlertAsync("アカウント", "パスワードを変更しました。ほかの端末やウェブサイトでは、新しいパスワードでもう一度ログインしてください。", "OK");
+		}
+		catch (AccountException ex)
+		{
+			ShowError(ChangeErrorLabel, ex.Message);
+			Refresh(); // the session may have ended
+		}
+		finally
+		{
+			ChangePasswordButton.IsEnabled = true;
 		}
 	}
 

@@ -51,9 +51,18 @@ public static partial class AccountService
 		}
 	}
 
-	public static Task SignUpAsync(string username, string password, string nickname) =>
+	/// <summary>The public key for the bot check at sign-up (Views/CheckPage.cs), or null while the server doesn't ask for one.</summary>
+	public static async Task<string?> GetCheckKeyAsync()
+	{
+		using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, "auth/options"));
+		return (await response.Content.ReadFromJsonAsync<OptionsResult>())?.CheckKey;
+	}
+
+	private record OptionsResult(string? CheckKey);
+
+	public static Task SignUpAsync(string username, string password, string nickname, string? check) =>
 		// The device ID moves what this device already rated and posted into the account.
-		StartAsync("auth/signup", new { username, password, nickname, deviceId = ApiClient.DeviceId });
+		StartAsync("auth/signup", new { username, password, nickname, deviceId = ApiClient.DeviceId, check });
 
 	public static Task LoginAsync(string username, string password) => StartAsync("auth/login", new { username, password });
 
@@ -69,6 +78,10 @@ public static partial class AccountService
 		}
 		EndSession();
 	}
+
+	/// <summary>Also signs out every other device.</summary>
+	public static async Task ChangePasswordAsync(string password, string newPassword) =>
+		(await SendAsync(new HttpRequestMessage(HttpMethod.Put, "auth/password") { Content = JsonContent.Create(new { password, newPassword }) })).Dispose();
 
 	public static async Task DeleteAsync(string password)
 	{
@@ -156,6 +169,10 @@ public static partial class AccountService
 			"bad_username" => "ユーザー名は、半角の英数字と「_」で3〜20文字にしてください。",
 			"bad_password" when request.Method == HttpMethod.Delete => "パスワードが違います。",
 			"bad_password" => "パスワードは8文字以上にしてください。",
+			"wrong_password" => "今のパスワードが違います。",
+			"check_failed" => "人による操作かどうかを確認できませんでした。もう一度お試しください。",
+			"too_many_signups" => "今日は、お使いのネットワークからこれ以上アカウントを作れません。明日またお試しください。",
+			"same_password" => "新しいパスワードが、今のパスワードと同じです。別のパスワードにしてください。",
 			"reserved_name" => ReservedName,
 			"bad_nickname" => "ニックネームを入力してください（30文字まで）。",
 			"bad_login" => "ユーザー名またはパスワードが違います。",

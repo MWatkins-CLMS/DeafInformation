@@ -1,5 +1,6 @@
 /**
- * Emails to account owners: confirming an address, and the warning when their user name was blocked.
+ * Emails to account owners: confirming an address, the warning when their user name was blocked, and the notice that
+ * the password was changed.
  * Sent through Resend (https://resend.com), from an address on a domain verified there.
  *
  * Off until both MAIL_FROM (wrangler.jsonc) and the secret MAIL_API_KEY are set. While off, the website doesn't
@@ -8,7 +9,7 @@
 
 import type { Env } from "./http";
 
-type Kind = "confirm" | "unlock";
+type Kind = "confirm" | "unlock" | "password";
 
 /** The most emails of each kind to one address in 24 hours. */
 const MAX_PER_ADDRESS = 3;
@@ -54,6 +55,15 @@ ${env.SITE_URL}#/login?unlock=${token}
 ■ 自分ではない場合
 ほかの人が、あなたのアカウントに入ろうとした可能性があります。
 パスワードは、だれにも教えないでください。マノリンクが、メールでパスワードを聞くことはありません。`);
+}
+
+export function sendPasswordChanged(env: Env, to: string, username: string): Promise<boolean> {
+	return send(env, to, "【マノリンク】パスワードを変更しました", `マノリンクのアカウント「${username}」のパスワードが変更されました。
+変更した端末のほかは、すべてログアウトしました。
+
+自分で変更した場合は、何もしなくて大丈夫です。
+心当たりがない場合は、ほかの人があなたのアカウントを使っている可能性があります。マノリンクのサイトの「お問い合わせ」からお知らせください。
+${env.SITE_URL}#/policy/contact`);
 }
 
 /** True when the mail service accepted it. */

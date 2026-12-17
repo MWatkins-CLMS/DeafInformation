@@ -16,6 +16,15 @@ function passwordField(id, autocomplete) {
 	return { input, el: h("div", {}, input, h("label", { class: "check small" }, show, " パスワードを表示")) };
 }
 
+let turnstileScript;
+/** Loads Cloudflare's bot check, only on the sign-up page. */
+const loadTurnstile = () => turnstileScript ??= new Promise((resolve, reject) => {
+	const script = h("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", async: true });
+	script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("turnstile")));
+	script.onerror = () => { turnstileScript = undefined; script.remove(); reject(new Error("turnstile")); };
+	document.head.append(script);
+});
+
 /** Shown by the email boxes until the server is set up to send emails (ratings-api/README.md, Emails). */
 const emailNotReady = () => h("p", { class: "small" }, h("strong", {}, "準備中："), "まだメールを送れないため、今は登録できません。");
 
@@ -66,7 +75,24 @@ export function signupPage(next) {
 		h("label", { for: "su-email" }, "メールアドレス（なくても作れます）"), email,
 		h("div", { id: "su-email-hint", class: "muted small" }, "だれかがパスワードを5回まちがえたときに、お知らせを送ります。ほかの人には表示されません。"),
 		emailNote);
-	auth.canAddEmail().then((yes) => { if (!yes) emailNote.append(emailNotReady()); });
+	// The bot check: a token arrives by itself, sometimes after ticking a box. It works once, so it is renewed after each try.
+	const checkEl = h("div", { style: "margin-top:12px" });
+	let check; // { turnstile, id } once shown
+	let checkNeeded = false;
+	const checkProblem = () => mount(checkEl, h("p", { class: "small" }, "人による操作かどうかの確認を読み込めませんでした。ページを読み込み直してください。広告を止める機能を使っている場合は、このサイトでは切ってください。"));
+	auth.options().then(async ({ email: canAdd, checkKey }) => {
+		if (!canAdd) emailNote.append(emailNotReady());
+		if (!checkKey) return;
+		checkNeeded = true;
+		const turnstile = await loadTurnstile();
+		const box = h("div", {});
+		mount(checkEl, box);
+		const id = turnstile.render(box, {
+			sitekey: checkKey, action: "signup", language: "ja", size: "flexible",
+			theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+		});
+		check = { turnstile, id };
+	}).catch(checkProblem);
 	const status = statusBanner();
 	const submit = h("button", { class: "btn primary", type: "submit" }, "アカウントを作る");
 
@@ -88,15 +114,19 @@ export function signupPage(next) {
 					: p.length < 8 ? "パスワードは8文字以上にしてください。"
 					: p !== pass2.input.value ? "確認用のパスワードが一致しません。" : null;
 				if (problem) { status.show(problem); return; }
+				const token = check?.turnstile.getResponse(check.id);
+				if (checkNeeded && !token) { status.show("人による操作かどうかを確認しています。下の確認が終わってから、もう一度押してください。"); return; }
 				submit.disabled = true;
 				try {
-					const { emailSent } = await auth.signup(u, p, n, email.value.trim());
+					const { emailSent } = await auth.signup(u, p, n, email.value.trim(), token);
 					if (emailSent === true) alert("アカウントを作りました。確認のメールを送ったので、メールのリンクを開いてください。");
 					if (emailSent === undefined && email.value.trim()) alert("アカウントを作りました。まだメールを送れないため、メールアドレスは登録していません。");
 					if (emailSent === false) alert("アカウントを作りました。確認のメールは送れませんでした。「アカウント」のページから、もう一度登録してください。");
 					location.hash = after(next);
-				} catch (err) { status.show(errMsg(err)); }
-				finally { submit.disabled = false; }
+				} catch (err) {
+					status.show(errMsg(err));
+					check?.turnstile.reset(check.id);
+				} finally { submit.disabled = false; }
 			},
 		},
 			h("h2", { style: "margin-top:0" }, "アカウントを作る"),
@@ -107,6 +137,7 @@ export function signupPage(next) {
 			h("label", { for: "su-pass" }, "パスワード（8文字以上）"), pass.el,
 			h("label", { for: "su-pass2" }, "パスワード（確認のため、もう一度）"), pass2.el,
 			emailEl,
+			checkEl,
 			status, h("div", { style: "height:10px" }), submit),
 		h("p", {}, h("a", { href: withNext("#/login", next) }, "すでにアカウントを持っている方はこちら（ログイン）")));
 }
@@ -143,6 +174,7 @@ export function accountPage() {
 			}, "ログアウト")),
 		me.staff ? h("div", { class: "card", style: "margin-top:16px" }, h("h2", { style: "margin-top:0" }, me.admin ? "管理者用" : "スタッフ用"), staffNav()) : null,
 		emailEl,
+		passwordCard(me.username),
 		claimsEl,
 		h("details", { class: "card", style: "margin-top:16px" },
 			h("summary", {}, "アカウントを削除する"),
@@ -168,9 +200,46 @@ export function accountPage() {
 	return h("div", { class: "section", style: "max-width:560px" }, body);
 }
 
+/** username goes into a hidden box, so that password managers update the right account. */
+function passwordCard(username) {
+	const now = passwordField("pw-now", "current-password");
+	const next = passwordField("pw-new", "new-password");
+	const again = passwordField("pw-again", "new-password");
+	const status = statusBanner();
+	const done = h("p", { role: "status" });
+	const submit = h("button", { class: "btn primary", type: "submit" }, "パスワードを変更する");
+	return h("details", { class: "card", style: "margin-top:16px" },
+		h("summary", {}, "パスワードを変更する"),
+		h("form", {
+			class: "form", novalidate: true,
+			onsubmit: async (e) => {
+				e.preventDefault();
+				mount(done);
+				const problem = !now.input.value ? "今のパスワードを入力してください。"
+					: next.input.value.length < 8 ? "新しいパスワードは8文字以上にしてください。"
+					: next.input.value !== again.input.value ? "確認用のパスワードが一致しません。" : null;
+				status.show(problem);
+				if (problem) return;
+				submit.disabled = true;
+				try {
+					await auth.changePassword(now.input.value, next.input.value);
+					for (const f of [now, next, again]) f.input.value = "";
+					mount(done, h("strong", {}, "パスワードを変更しました。"), " ほかの端末やアプリでは、新しいパスワードでもう一度ログインしてください。");
+				} catch (err) { status.show(errMsg(err)); }
+				finally { submit.disabled = false; }
+			},
+		},
+			h("p", { class: "small" }, "変更すると、この端末のほかは、すべてログアウトします。"),
+			h("input", { type: "text", autocomplete: "username", value: username, hidden: true, readonly: true }),
+			h("label", { for: "pw-now" }, "今のパスワード"), now.el,
+			h("label", { for: "pw-new" }, "新しいパスワード（8文字以上）"), next.el,
+			h("label", { for: "pw-again" }, "新しいパスワード（確認のため、もう一度）"), again.el,
+			status, done, h("div", { style: "height:10px" }), submit));
+}
+
 /** Adding, changing or removing the address for warnings. */
 async function emailCard() {
-	const [canAdd, saved] = await Promise.all([auth.canAddEmail(), auth.email()]);
+	const [{ email: canAdd }, saved] = await Promise.all([auth.options(), auth.email()]);
 	const card = h("div", { class: "card", style: "margin-top:16px" });
 
 	const show = ({ address, pending }, message) => {

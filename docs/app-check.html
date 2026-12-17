@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- The bot check for the app's sign-up (Views/CheckPage.cs opens this in a web view): app-check.html?key=<public key>&theme=light|dark
+     When it passes, it goes to manolink-check:<token>, which the app catches. The website has its own in views/account.js. -->
+<html lang="ja">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>確認 | マノリンク</title>
+	<style>
+		body { margin: 0; padding: 16px; font: 16px/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+		body.dark { background: #0f1b2d; color: #e6eef5; }
+		#error { background: #8b0000; color: #fff; padding: 8px 12px; border-radius: 4px; }
+		#error[hidden] { display: none; }
+	</style>
+</head>
+<body>
+	<p>人による操作かどうかを確認しています。しばらくお待ちください。チェックボックスが出たら、押してください。</p>
+	<div id="check"></div>
+	<p id="error" role="alert" hidden>確認できませんでした。インターネット接続を確かめて、前の画面からもう一度お試しください。</p>
+	<script>
+		const query = new URLSearchParams(location.search);
+		const theme = query.get("theme") === "dark" ? "dark" : "light";
+		document.body.classList.add(theme);
+		const fail = () => { document.getElementById("error").hidden = false; };
+		window.onTurnstile = () => turnstile.render("#check", {
+			sitekey: query.get("key") || "", action: "signup", language: "ja", theme, size: "flexible",
+			callback: (token) => { location.href = "manolink-check:" + encodeURIComponent(token); },
+			"error-callback": () => { fail(); return true; },
+		});
+	</script>
+	<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstile" async onerror="fail()"></script>
+</body>
+</html>
